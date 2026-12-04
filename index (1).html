@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f17" />
+  <title>HT Interkom WebRTC</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #141b29;
+      --card-2: #1c2638;
+      --text: #f3f6fb;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --ptt-idle: #2563eb;
+      --ptt-active: #ef4444;
+      --border: #283548;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .badge {
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge.ok {
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.45);
+      background: rgba(34, 197, 94, 0.12);
+    }
+
+    .badge.warn {
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .badge.err {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.45);
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    input, button {
+      font-family: inherit;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.95rem;
+    }
+
+    input {
+      flex: 1;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 11px 12px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 700;
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-connect {
+      background: var(--accent);
+      color: #052e16;
+      padding: 11px 16px;
+    }
+
+    .btn-leave {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 11px 14px;
+    }
+
+    .toggles {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn-toggle {
+      background: var(--card-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 10px;
+      font-size: 0.85rem;
+    }
+
+    .btn-toggle.active {
+      color: #bbf7d0;
+      border-color: rgba(34, 197, 94, 0.5);
+      background: rgba(34, 197, 94, 0.14);
+    }
+
+    .ptt-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 22px 14px;
+      gap: 14px;
+    }
+
+    .ptt-btn {
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #3b82f6, var(--ptt-idle));
+      color: #fff;
+      font-size: 1.15rem;
+      line-height: 1.3;
+      box-shadow: 0 14px 32px rgba(37, 99, 235, 0.35), inset 0 2px 6px rgba(255, 255, 255, 0.25);
+      border: 4px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      touch-action: none;
+    }
+
+    .ptt-btn.talking {
+      background: radial-gradient(circle at 35% 30%, #f87171, var(--ptt-active));
+      box-shadow: 0 14px 36px rgba(239, 68, 68, 0.5), inset 0 2px 6px rgba(255, 255, 255, 0.35);
+      transform: scale(0.97);
+    }
+
+    .ptt-sub {
+      font-size: 0.78rem;
+      font-weight: 600;
+      opacity: 0.9;
+    }
+
+    .btn-bell {
+      width: 100%;
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      padding: 13px;
+      font-size: 0.98rem;
+    }
+
+    .btn-reconnect {
+      width: 100%;
+      background: var(--card-2);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      padding: 10px;
+      font-size: 0.85rem;
+    }
+
+    .log {
+      font-size: 0.8rem;
+      color: var(--muted);
+      max-height: 140px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .log div {
+      padding: 4px 0;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.12);
+    }
+
+    .hint {
+      font-size: 0.76rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <div class="header">
+        <div class="title">HT Interkom</div>
+        <div id="statusBadge" class="badge">Belum Terhubung</div>
+      </div>
+
+      <div class="row">
+        <input id="roomInput" type="text" value="RUMAH-01" maxlength="32" placeholder="Kode Channel (mis: RUMAH-01)" />
+        <button id="joinBtn" class="btn-connect">Gabung</button>
+        <button id="leaveBtn" class="btn-leave" disabled>Keluar</button>
+      </div>
+
+      <div class="toggles">
+        <button id="wakeBtn" class="btn-toggle" type="button">Jaga Layar: OFF</button>
+        <button id="testAudioBtn" class="btn-toggle" type="button">Tes Suara / Bel</button>
+      </div>
+    </div>
+
+    <div class="card ptt-area">
+      <div id="peerStatus" class="badge warn">Menunggu perangkat lain di channel...</div>
+
+      <button id="pttBtn" class="ptt-btn" type="button" disabled>
+        <span>TAHAN</span>
+        <span>UNTUK BICARA</span>
+        <span class="ptt-sub">Lepas untuk mute</span>
+      </button>
+
+      <button id="bellBtn" class="btn-bell" type="button" disabled>
+        PANGGIL / BUNYIKAN BEL
+      </button>
+
+      <button id="reconnectBtn" class="btn-reconnect" type="button" disabled>
+        Sambungkan Ulang Audio
+      </button>
+
+      <div class="hint">
+        Pastikan badge di atas bertuliskan <strong>Terhubung Live</strong> sebelum menahan tombol bicara.
+      </div>
+    </div>
+
+    <div class="card">
+      <div id="logBox" class="log">
+        <div>Siap. Masukkan nama channel lalu tekan Gabung.</div>
+      </div>
+    </div>
+  </div>
+
+  <audio id="remoteAudio" autoplay playsinline></audio>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getDatabase,
+      ref,
+      set,
+      push,
+      onValue,
+      remove,
+      onDisconnect
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyChW4KXJbRMOWEyf9CgogPpp5T3y8",
+      authDomain: "intercom-ht.firebaseapp.com",
+      databaseURL: "https://intercom-ht-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "intercom-ht",
+      storageBucket: "intercom-ht.firebasestorage.app",
+      messagingSenderId: "890776600662",
+      appId: "1:890776600662:web:5ce03026f8bcec8d"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const rtcConfig = {
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" },
+        { urls: "stun:stun2.l.google.com:19302" },
+        { urls: "stun:stun3.l.google.com:19302" }
+      ],
+      iceCandidatePoolSize: 5
+    };
+
+    const myId = "dev_" + Math.random().toString(36).slice(2, 9);
+
+    const statusBadge = document.getElementById("statusBadge");
+    const peerStatus = document.getElementById("peerStatus");
+    const roomInput = document.getElementById("roomInput");
+    const joinBtn = document.getElementById("joinBtn");
+    const leaveBtn = document.getElementById("leaveBtn");
+    const wakeBtn = document.getElementById("wakeBtn");
+    const testAudioBtn = document.getElementById("testAudioBtn");
+    const pttBtn = document.getElementById("pttBtn");
+    const bellBtn = document.getElementById("bellBtn");
+    const reconnectBtn = document.getElementById("reconnectBtn");
+    const logBox = document.getElementById("logBox");
+    const remoteAudio = document.getElementById("remoteAudio");
+
+    let audioCtx = null;
+    let wakeLock = null;
+    let localStream = null;
+    let pc = null;
+    let currentRoom = null;
+    let unsubPeers = null;
+    let unsubInbox = null;
+    let unsubBell = null;
+    let peerId = null;
+    let isTalking = false;
+    let lastBellSeen = Date.now();
+
+    let appliedOfferSdp = null;
+    let appliedAnswerSdp = null;
+    let processedCandidates = new Set();
+    let pendingCandidates = [];
+    let isNegotiating = false;
+
+    function addLog(msg) {
+      const time = new Date().toLocaleTimeString("id-ID", { hour12: false });
+      const el = document.createElement("div");
+      el.textContent = `[${time}] ${msg}`;
+      logBox.prepend(el);
+    }
+
+    function setStatus(text, type = "") {
+      statusBadge.textContent = text;
+      statusBadge.className = "badge" + (type ? ` ${type}` : "");
+    }
+
+    function setPeerBadge(text, type = "warn") {
+      peerStatus.textContent = text;
+      peerStatus.className = `badge ${type}`;
+    }
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTone(freq = 1050, duration = 0.09, type = "sine", gainVal = 0.14) {
+      try {
+        ensureAudioContext();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playRogerBeep() {
+      playTone(920, 0.07, "sine", 0.12);
+      setTimeout(() => playTone(1240, 0.09, "sine", 0.12), 75);
+    }
+
+    function playChime() {
+      playTone(784, 0.18, "triangle", 0.25);
+      setTimeout(() => playTone(1046, 0.28, "triangle", 0.25), 180);
+      setTimeout(() => playTone(784, 0.22, "triangle", 0.22), 460);
+    }
+
+    async function toggleWakeLock() {
+      if (!("wakeLock" in navigator)) {
+        addLog("Browser ini tidak mendukung Wake Lock otomatis.");
+        return;
+      }
+      if (!wakeLock) {
+        try {
+          wakeLock = await navigator.wakeLock.request("screen");
+          wakeBtn.textContent = "Jaga Layar: ON";
+          wakeBtn.classList.add("active");
+          addLog("Layar dijaga tetap menyala.");
+          wakeLock.addEventListener("release", () => {
+            wakeLock = null;
+            wakeBtn.textContent = "Jaga Layar: OFF";
+            wakeBtn.classList.remove("active");
+          });
+        } catch (err) {
+          addLog("Gagal mengaktifkan Jaga Layar: " + err.message);
+        }
+      } else {
+        await wakeLock.release();
+        wakeLock = null;
+      }
+    }
+
+    document.addEventListener("visibilitychange", async () => {
+      if (document.visibilityState === "visible" && wakeBtn.classList.contains("active") && !wakeLock) {
+        try {
+          wakeLock = await navigator.wakeLock.request("screen");
+        } catch (e) {}
+      }
+    });
+
+    async function initMic() {
+      if (localStream) return localStream;
+      localStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        },
+        video: false
+      });
+      localStream.getAudioTracks().forEach((t) => (t.enabled = false));
+      return localStream;
+    }
+
+    function setMicEnabled(enabled) {
+      if (!localStream) return;
+      localStream.getAudioTracks().forEach((track) => {
+        track.enabled = enabled;
+      });
+    }
+
+    function closePeerConnection() {
+      if (pc) {
+        try { pc.close(); } catch (e) {}
+        pc = null;
+      }
+      appliedOfferSdp = null;
+      appliedAnswerSdp = null;
+      processedCandidates.clear();
+      pendingCandidates = [];
+      isNegotiating = false;
+    }
+
+    function createPeerConnection(targetPeerId) {
+      closePeerConnection();
+      pc = new RTCPeerConnection(rtcConfig);
+
+      if (localStream) {
+        localStream.getTracks().forEach((track) => {
+          pc.addTrack(track, localStream);
+        });
+      }
+
+      pc.ontrack = (event) => {
+        const stream = (event.streams && event.streams[0]) ? event.streams[0] : new MediaStream([event.track]);
+        remoteAudio.srcObject = stream;
+        remoteAudio.muted = false;
+        remoteAudio.volume = 1.0;
+        remoteAudio.play()
+          .then(() => addLog("Audio masuk aktif & siap diputar!"))
+          .catch(() => addLog("Klik 'Tes Suara / Bel' sekali untuk membuka blokir audio."));
+      };
+
+      pc.onicecandidate = (event) => {
+        if (event.candidate && currentRoom && targetPeerId) {
+          const candRef = ref(db, `rooms/${currentRoom}/signals/${targetPeerId}/${myId}/candidates`);
+          push(candRef, event.candidate.toJSON());
+        }
+      };
+
+      pc.oniceconnectionstatechange = () => {
+        const state = pc.iceConnectionState;
+        addLog(`Status jaringan suara: ${state}`);
+        if (state === "connected" || state === "completed") {
+          setPeerBadge("Terhubung Live (Siap Bicara)", "ok");
+        } else if (state === "checking") {
+          setPeerBadge("Menyambungkan jalur suara...", "warn");
+        } else if (state === "failed" || state === "disconnected") {
+          setPeerBadge("Jalur suara terputus (coba Sambungkan Ulang)", "err");
+        }
+      };
+
+      return pc;
+    }
+
+    async function flushPendingCandidates() {
+      if (!pc || !pc.remoteDescription) return;
+      while (pendingCandidates.length > 0) {
+        const c = pendingCandidates.shift();
+        try {
+          await pc.addIceCandidate(new RTCIceCandidate(c));
+        } catch (e) {}
+      }
+    }
+
+    async function startCallToPeer(targetPeerId) {
+      if (isNegotiating) return;
+      isNegotiating = true;
+      try {
+        // Bersihkan sinyal lama dari saya ke lawan sebelum mengirim offer baru
+        await remove(ref(db, `rooms/${currentRoom}/signals/${targetPeerId}/${myId}`));
+        const conn = createPeerConnection(targetPeerId);
+        const offer = await conn.createOffer({ offerToReceiveAudio: true });
+        await conn.setLocalDescription(offer);
+        await set(ref(db, `rooms/${currentRoom}/signals/${targetPeerId}/${myId}/offer`), {
+          type: offer.type,
+          sdp: offer.sdp
+        });
+        addLog("Mengirim undangan audio ke perangkat lawan...");
+      } catch (err) {
+        addLog("Gagal membuat panggilan: " + err.message);
+      } finally {
+        isNegotiating = false;
+      }
+    }
+
+    async function processIncomingSignals(allSenders) {
+      if (!allSenders || !currentRoom) return;
+
+      for (const [fromId, data] of Object.entries(allSenders)) {
+        if (!data || fromId === myId) continue;
+        peerId = fromId;
+
+        // 1. Terima Offer (jika kita berperan sebagai penerima panggilan)
+        if (data.offer && data.offer.sdp && data.offer.sdp !== appliedOfferSdp) {
+          appliedOfferSdp = data.offer.sdp;
+          try {
+            const conn = createPeerConnection(fromId);
+            appliedOfferSdp = data.offer.sdp; // Set ulang setelah reset di createPeerConnection
+            await conn.setRemoteDescription(new RTCSessionDescription(data.offer));
+            await flushPendingCandidates();
+
+            const answer = await conn.createAnswer();
+            await conn.setLocalDescription(answer);
+            await set(ref(db, `rooms/${currentRoom}/signals/${fromId}/${myId}/answer`), {
+              type: answer.type,
+              sdp: answer.sdp
+            });
+            addLog("Menerima & menjawab jalur audio dari lawan.");
+          } catch (err) {
+            addLog("Gagal menjawab panggilan: " + err.message);
+          }
+        }
+
+        // 2. Terima Answer (jika kita berperan sebagai pemanggil)
+        if (data.answer && data.answer.sdp && data.answer.sdp !== appliedAnswerSdp && pc) {
+          if (pc.signalingState === "have-local-offer") {
+            appliedAnswerSdp = data.answer.sdp;
+            try {
+              await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+              await flushPendingCandidates();
+              addLog("Jawaban audio diterima dari perangkat lawan.");
+            } catch (err) {
+              addLog("Gagal memasang answer: " + err.message);
+            }
+          }
+        }
+
+        // 3. Terima ICE Candidates
+        if (data.candidates && pc) {
+          for (const [candKey, candVal] of Object.entries(data.candidates)) {
+            const uniqueKey = `${fromId}_${candKey}`;
+            if (processedCandidates.has(uniqueKey)) continue;
+            processedCandidates.add(uniqueKey);
+
+            if (pc.remoteDescription && pc.remoteDescription.type) {
+              pc.addIceCandidate(new RTCIceCandidate(candVal)).catch(() => {});
+            } else {
+              pendingCandidates.push(candVal);
+            }
+          }
+        }
+      }
+    }
+
+    async function joinRoom() {
+      const room = roomInput.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      if (!room) {
+        addLog("Isi kode channel terlebih dahulu.");
+        return;
+      }
+
+      ensureAudioContext();
+      playTone(980, 0.08);
+
+      try {
+        await initMic();
+      } catch (err) {
+        addLog("Izin mikrofon ditolak/gagal: " + err.message);
+        alert("Izinkan akses mikrofon di browser agar fitur bicara HT bisa berjalan.");
+        return;
+      }
+
+      leaveRoom(false);
+      currentRoom = room;
+      roomInput.value = room;
+      roomInput.disabled = true;
+      joinBtn.disabled = true;
+      leaveBtn.disabled = false;
+      pttBtn.disabled = false;
+      bellBtn.disabled = false;
+      reconnectBtn.disabled = false;
+
+      setStatus(`Channel: ${room}`, "ok");
+      addLog(`Bergabung ke channel ${room} (ID: ${myId})...`);
+
+      // Bersihkan sisa sinyal lama milik ID ini
+      await remove(ref(db, `rooms/${currentRoom}/signals/${myId}`)).catch(() => {});
+
+      const myPresenceRef = ref(db, `rooms/${currentRoom}/peers/${myId}`);
+      await set(myPresenceRef, { online: true, joinedAt: Date.now() });
+      onDisconnect(myPresenceRef).remove();
+
+      const mySignalsRef = ref(db, `rooms/${currentRoom}/signals/${myId}`);
+      onDisconnect(mySignalsRef).remove();
+
+      // Pantau sinyal masuk ke inbox saya
+      unsubInbox = onValue(mySignalsRef, async (snap) => {
+        if (snap.exists()) {
+          await processIncomingSignals(snap.val());
+        }
+      });
+
+      // Pantau perangkat lain di channel
+      const peersRef = ref(db, `rooms/${currentRoom}/peers`);
+      unsubPeers = onValue(peersRef, async (snapshot) => {
+        const val = snapshot.val() || {};
+        const others = Object.keys(val).filter((id) => id !== myId);
+
+        if (others.length === 0) {
+          peerId = null;
+          closePeerConnection();
+          setPeerBadge("Menunggu perangkat lain di channel...", "warn");
+          return;
+        }
+
+        const otherId = others[0];
+        const isNewPeer = peerId !== otherId;
+        peerId = otherId;
+
+        if (!pc || isNewPeer || pc.iceConnectionState === "closed" || pc.iceConnectionState === "failed") {
+          setPeerBadge("Perangkat lain terdeteksi, menyambungkan...", "warn");
+          // ID yang lebih kecil secara alfabetis memulai panggilan agar tidak tabrakan
+          if (myId < otherId) {
+            setTimeout(() => {
+              if (currentRoom && peerId === otherId) {
+                startCallToPeer(otherId);
+              }
+            }, 600);
+          }
+        }
+      });
+
+      // Pantau bel panggilan
+      const bellRef = ref(db, `rooms/${currentRoom}/bell`);
+      lastBellSeen = Date.now();
+      unsubBell = onValue(bellRef, (snap) => {
+        const b = snap.val();
+        if (!b) return;
+        if (b.from !== myId && b.ts && b.ts > lastBellSeen) {
+          lastBellSeen = b.ts;
+          playChime();
+          if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+          addLog("Panggilan bel masuk dari perangkat lain!");
+        }
+      });
+    }
+
+    function leaveRoom(resetUI = true) {
+      stopTalking(false);
+      if (unsubPeers) { unsubPeers(); unsubPeers = null; }
+      if (unsubInbox) { unsubInbox(); unsubInbox = null; }
+      if (unsubBell) { unsubBell(); unsubBell = null; }
+
+      if (currentRoom) {
+        remove(ref(db, `rooms/${currentRoom}/peers/${myId}`)).catch(() => {});
+        remove(ref(db, `rooms/${currentRoom}/signals/${myId}`)).catch(() => {});
+      }
+
+      closePeerConnection();
+      currentRoom = null;
+      peerId = null;
+
+      if (resetUI) {
+        roomInput.disabled = false;
+        joinBtn.disabled = false;
+        leaveBtn.disabled = true;
+        pttBtn.disabled = true;
+        bellBtn.disabled = true;
+        reconnectBtn.disabled = true;
+        setStatus("Belum Terhubung", "");
+        setPeerBadge("Menunggu perangkat lain di channel...", "warn");
+        addLog("Keluar dari channel.");
+      }
+    }
+
+    function startTalking(e) {
+      if (e) e.preventDefault();
+      if (isTalking || pttBtn.disabled) return;
+      ensureAudioContext();
+      if (remoteAudio.srcObject) {
+        remoteAudio.play().catch(() => {});
+      }
+      isTalking = true;
+      pttBtn.classList.add("talking");
+      pttBtn.querySelector("span").textContent = "SEDANG";
+      pttBtn.querySelectorAll("span")[1].textContent = "BICARA...";
+      setMicEnabled(true);
+      playTone(1150, 0.06, "sine", 0.1);
+      addLog("Mikrofon aktif (bicara)...");
+    }
+
+    function stopTalking(withBeep = true) {
+      if (!isTalking) return;
+      isTalking = false;
+      pttBtn.classList.remove("talking");
+      pttBtn.querySelector("span").textContent = "TAHAN";
+      pttBtn.querySelectorAll("span")[1].textContent = "UNTUK BICARA";
+      setMicEnabled(false);
+      if (withBeep) {
+        playRogerBeep();
+        addLog("Mikrofon dimatikan (roger).");
+      }
+    }
+
+    async function sendBell() {
+      if (!currentRoom) return;
+      ensureAudioContext();
+      playChime();
+      await set(ref(db, `rooms/${currentRoom}/bell`), {
+        from: myId,
+        ts: Date.now()
+      });
+      addLog("Mengirim nada panggil / bel...");
+    }
+
+    joinBtn.addEventListener("click", joinRoom);
+    leaveBtn.addEventListener("click", () => leaveRoom(true));
+    wakeBtn.addEventListener("click", toggleWakeLock);
+
+    testAudioBtn.addEventListener("click", () => {
+      ensureAudioContext();
+      playChime();
+      if (remoteAudio.srcObject) {
+        remoteAudio.play().catch(() => {});
+      }
+      addLog("Tes suara & bel berhasil.");
+    });
+
+    bellBtn.addEventListener("click", sendBell);
+
+    reconnectBtn.addEventListener("click", () => {
+      if (!currentRoom || !peerId) {
+        addLog("Belum ada perangkat lawan untuk disambungkan.");
+        return;
+      }
+      addLog("Mencoba menyambungkan ulang jalur audio...");
+      startCallToPeer(peerId);
+    });
+
+    pttBtn.addEventListener("pointerdown", startTalking);
+    window.addEventListener("pointerup", () => stopTalking(true));
+    window.addEventListener("pointercancel", () => stopTalking(true));
+    pttBtn.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    window.addEventListener("beforeunload", () => {
+      leaveRoom(false);
+    });
+  </script>
+</body>
+</html>
