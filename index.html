@@ -6,7 +6,9 @@
   <meta name="theme-color" content="#0b0f17" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>HT Interkom Grup Pro</title>
+  <meta name="apple-mobile-web-app-title" content="HT Interkom" />
+  <title>HT Interkom Grup v6</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23141b29'/%3E%3Crect x='22' y='16' width='20' height='36' rx='6' fill='%2322c55e'/%3E%3Crect x='27' y='6' width='4' height='12' rx='2' fill='%2394a3b8'/%3E%3Ccircle cx='32' cy='34' r='5' fill='%230b0f17'/%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #0b0f17;
@@ -174,6 +176,58 @@
       color: #fde68a;
       border-color: rgba(245, 158, 11, 0.55);
       background: rgba(245, 158, 11, 0.16);
+    }
+
+    .btn-toggle.danger-active {
+      color: #fecaca;
+      border-color: rgba(239, 68, 68, 0.55);
+      background: rgba(239, 68, 68, 0.18);
+    }
+
+    .vol-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+    }
+
+    .vol-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+      min-width: 78px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      padding: 0;
+      margin: 0;
+      height: 6px;
+      background: #2e3b52;
+      border-radius: 999px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .btn-mute-spk {
+      padding: 6px 10px;
+      font-size: 0.74rem;
+      border-radius: 9px;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .btn-mute-spk.muted {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.55);
     }
 
     .speaker-banner {
@@ -358,6 +412,12 @@
         <button id="standbyBtn" class="btn-toggle" type="button">Siaga: OFF</button>
         <button id="testAudioBtn" class="btn-toggle" type="button">Tes Bel</button>
       </div>
+
+      <div class="vol-row">
+        <span id="volLabel" class="vol-label">Volume: 100%</span>
+        <input id="volSlider" type="range" min="0" max="100" value="100" />
+        <button id="muteSpkBtn" class="btn-mute-spk" type="button">Mute Spk</button>
+      </div>
     </div>
 
     <div class="card ptt-area">
@@ -366,9 +426,9 @@
       <div id="peersList" class="peers-list"></div>
 
       <button id="pttBtn" class="ptt-btn" type="button" disabled>
-        <span>TAHAN</span>
-        <span>UNTUK BICARA</span>
-        <span class="ptt-sub">Kirim ke semua perangkat</span>
+        <span id="pttLine1">TAHAN</span>
+        <span id="pttLine2">UNTUK BICARA</span>
+        <span id="pttSub" class="ptt-sub">Kirim ke semua perangkat</span>
       </button>
 
       <button id="bellBtn" class="btn-bell" type="button" disabled>
@@ -380,13 +440,13 @@
       </button>
 
       <div class="hint">
-        Gunakan <strong>PIN</strong> yang sama jika ingin channel terkunci. Aktifkan <strong>Siaga: ON</strong> pada HP penerima pos agar tidak sengaja terpencet.
+        Tips: Pasang ke <strong>Layar Utama (Add to Home Screen)</strong> untuk tampilan penuh. Tombol <em>play/pause</em> headset juga mendukung PTT.
       </div>
     </div>
 
     <div class="card">
       <div id="logBox" class="log">
-        <div>Siap. Isi nama, channel (dan PIN bila perlu), lalu tekan Gabung.</div>
+        <div>Siap. Data nama & channel terakhir otomatis diingat. Tekan Gabung.</div>
       </div>
     </div>
   </div>
@@ -405,6 +465,28 @@
       onDisconnect,
       runTransaction
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // Pasang Web App Manifest dinamis agar mendukung instalasi PWA penuh
+    (function attachDynamicManifest() {
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#141b29"/><rect x="66" y="48" width="60" height="108" rx="16" fill="#22c55e"/><rect x="82" y="18" width="12" height="36" rx="6" fill="#94a3b8"/><circle cx="96" cy="102" r="16" fill="#0b0f17"/></svg>`;
+        const iconUrl = "data:image/svg+xml," + encodeURIComponent(iconSvg);
+        const manifest = {
+          name: "HT Interkom Grup",
+          short_name: "HT Interkom",
+          start_url: location.href,
+          display: "standalone",
+          background_color: "#0b0f17",
+          theme_color: "#0b0f17",
+          icons: [{ src: iconUrl, sizes: "192x192", type: "image/svg+xml" }]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+        const link = document.createElement("link");
+        link.rel = "manifest";
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch (e) {}
+    })();
 
     const firebaseConfig = {
       apiKey: "AIzaSyChW4KXJbRMOWEyf9CgogPpp5T3y8",
@@ -446,16 +528,26 @@
     const htFilterBtn = document.getElementById("htFilterBtn");
     const standbyBtn = document.getElementById("standbyBtn");
     const testAudioBtn = document.getElementById("testAudioBtn");
+    const volLabel = document.getElementById("volLabel");
+    const volSlider = document.getElementById("volSlider");
+    const muteSpkBtn = document.getElementById("muteSpkBtn");
     const pttBtn = document.getElementById("pttBtn");
+    const pttLine1 = document.getElementById("pttLine1");
+    const pttLine2 = document.getElementById("pttLine2");
+    const pttSub = document.getElementById("pttSub");
     const bellBtn = document.getElementById("bellBtn");
     const reconnectBtn = document.getElementById("reconnectBtn");
     const logBox = document.getElementById("logBox");
     const audioPool = document.getElementById("audioPool");
 
-    // Muat nama tersimpan di HP ini agar praktis
+    // Muat pengaturan tersimpan di perangkat ini
     try {
       const savedName = localStorage.getItem("ht_saved_name");
+      const savedRoom = localStorage.getItem("ht_saved_room");
+      const savedPin = localStorage.getItem("ht_saved_pin");
       if (savedName) nameInput.value = savedName;
+      if (savedRoom) roomInput.value = savedRoom;
+      if (savedPin) pinInput.value = savedPin;
     } catch (e) {}
 
     let audioCtx = null;
@@ -468,6 +560,8 @@
     let wetGainNode = null;
     let htFilterEnabled = true;
     let standbyOnlyMode = false;
+    let speakerMuted = false;
+    let speakerVolume = 1.0;
 
     let currentRoomKey = null;
     let currentRoomDisplay = null;
@@ -478,6 +572,7 @@
     let unsubFloor = null;
     let watchdogTimer = null;
     let floorHeartbeatTimer = null;
+    let rogerCloseTimer = null;
     let isTalking = false;
     let activeSpeaker = null;
     let lastBellSeen = Date.now();
@@ -501,11 +596,29 @@
       return knownPeerNames.get(id) || id.replace("dev_", "HP-");
     }
 
+    function applyOutputVolumeToPeers() {
+      const effectiveVol = speakerMuted ? 0 : speakerVolume;
+      for (const session of peers.values()) {
+        if (session.audioEl) {
+          session.audioEl.muted = speakerMuted;
+          session.audioEl.volume = effectiveVol;
+        }
+      }
+      volLabel.textContent = speakerMuted ? "Volume: MUTE" : `Volume: ${Math.round(speakerVolume * 100)}%`;
+      muteSpkBtn.textContent = speakerMuted ? "Unmute" : "Mute Spk";
+      muteSpkBtn.classList.toggle("muted", speakerMuted);
+    }
+
     function updateFloorAndPttUI() {
       const speakerId = activeSpeaker && activeSpeaker.id ? activeSpeaker.id : null;
       const speakerName = activeSpeaker && activeSpeaker.name ? activeSpeaker.name : (speakerId ? getPeerLabel(speakerId) : "");
 
       if (!currentRoomKey) {
+        pttBtn.disabled = true;
+        pttBtn.classList.remove("talking", "busy");
+        pttLine1.textContent = "TAHAN";
+        pttLine2.textContent = "UNTUK BICARA";
+        pttSub.textContent = "Kirim ke semua perangkat";
         speakerBanner.textContent = "Belum Masuk Channel";
         speakerBanner.className = "speaker-banner";
         return;
@@ -514,29 +627,29 @@
       if (standbyOnlyMode) {
         pttBtn.disabled = true;
         pttBtn.classList.remove("talking", "busy");
-        pttBtn.querySelector("span").textContent = "MODE SIAGA";
-        pttBtn.querySelectorAll("span")[1].textContent = "HANYA DENGAR";
-        pttBtn.querySelector(".ptt-sub").textContent = "Matikan Siaga untuk bicara";
+        pttLine1.textContent = "MODE SIAGA";
+        pttLine2.textContent = "HANYA DENGAR";
+        pttSub.textContent = "Matikan Siaga untuk bicara";
       } else if (isTalking) {
         pttBtn.disabled = false;
         pttBtn.classList.add("talking");
         pttBtn.classList.remove("busy");
-        pttBtn.querySelector("span").textContent = "SEDANG";
-        pttBtn.querySelectorAll("span")[1].textContent = "BICARA...";
-        pttBtn.querySelector(".ptt-sub").textContent = "Lepas untuk selesai (Roger)";
+        pttLine1.textContent = "SEDANG";
+        pttLine2.textContent = "BICARA...";
+        pttSub.textContent = "Lepas untuk selesai (Roger)";
       } else if (speakerId && speakerId !== myId) {
         pttBtn.disabled = true;
         pttBtn.classList.remove("talking");
         pttBtn.classList.add("busy");
-        pttBtn.querySelector("span").textContent = "SIBUK";
-        pttBtn.querySelectorAll("span")[1].textContent = speakerName.toUpperCase();
-        pttBtn.querySelector(".ptt-sub").textContent = "Tunggu lawan selesai bicara";
+        pttLine1.textContent = "SIBUK";
+        pttLine2.textContent = speakerName.toUpperCase();
+        pttSub.textContent = "Tunggu lawan selesai bicara";
       } else {
         pttBtn.disabled = false;
         pttBtn.classList.remove("talking", "busy");
-        pttBtn.querySelector("span").textContent = "TAHAN";
-        pttBtn.querySelectorAll("span")[1].textContent = "UNTUK BICARA";
-        pttBtn.querySelector(".ptt-sub").textContent = "Kirim ke semua perangkat";
+        pttLine1.textContent = "TAHAN";
+        pttLine2.textContent = "UNTUK BICARA";
+        pttSub.textContent = "Kirim ke semua perangkat";
       }
 
       if (speakerId === myId || isTalking) {
@@ -611,7 +724,8 @@
       }
     }
 
-    function playTone(freq = 1050, duration = 0.09, type = "sine", gainVal = 0.14) {
+    // Nada bisa dialirkan ke speaker lokal maupun ke transmitGainNode (agar terdengar di HP penerima)
+    function playTone(freq = 1050, duration = 0.09, type = "sine", gainVal = 0.14, alsoTransmit = false) {
       try {
         ensureAudioContext();
         const osc = audioCtx.createOscillator();
@@ -621,13 +735,18 @@
         gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
         osc.connect(gain);
-        gain.connect(audioCtx.destination);
+        if (!speakerMuted) {
+          gain.connect(audioCtx.destination);
+        }
+        if (alsoTransmit && transmitGainNode) {
+          gain.connect(transmitGainNode);
+        }
         osc.start();
         osc.stop(audioCtx.currentTime + duration);
       } catch (e) {}
     }
 
-    function playSquelchBurst(duration = 0.06, volume = 0.09) {
+    function playSquelchBurst(duration = 0.06, volume = 0.09, alsoTransmit = false) {
       try {
         ensureAudioContext();
         const bufferSize = Math.floor(audioCtx.sampleRate * duration);
@@ -649,34 +768,39 @@
 
         noise.connect(bp);
         bp.connect(gain);
-        gain.connect(audioCtx.destination);
+        if (!speakerMuted) {
+          gain.connect(audioCtx.destination);
+        }
+        if (alsoTransmit && transmitGainNode) {
+          gain.connect(transmitGainNode);
+        }
         noise.start();
       } catch (e) {}
     }
 
-    function playRogerBeep() {
+    function playRogerBeep(alsoTransmit = false) {
       if (htFilterEnabled) {
-        playSquelchBurst(0.055, 0.08);
-        setTimeout(() => playTone(980, 0.065, "square", 0.08), 35);
-        setTimeout(() => playTone(1320, 0.085, "square", 0.08), 105);
+        playSquelchBurst(0.055, 0.08, alsoTransmit);
+        setTimeout(() => playTone(980, 0.065, "square", 0.09, alsoTransmit), 35);
+        setTimeout(() => playTone(1320, 0.085, "square", 0.09, alsoTransmit), 105);
       } else {
-        playTone(920, 0.07, "sine", 0.12);
-        setTimeout(() => playTone(1240, 0.09, "sine", 0.12), 75);
+        playTone(920, 0.07, "sine", 0.12, alsoTransmit);
+        setTimeout(() => playTone(1240, 0.09, "sine", 0.12, alsoTransmit), 75);
       }
     }
 
     function playBusyBeep() {
-      playTone(440, 0.08, "sawtooth", 0.12);
-      setTimeout(() => playTone(360, 0.11, "sawtooth", 0.12), 95);
+      playTone(440, 0.08, "sawtooth", 0.12, false);
+      setTimeout(() => playTone(360, 0.11, "sawtooth", 0.12, false), 95);
     }
 
     function playChime() {
-      playTone(784, 0.18, "triangle", 0.25);
-      setTimeout(() => playTone(1046, 0.28, "triangle", 0.25), 180);
-      setTimeout(() => playTone(784, 0.22, "triangle", 0.22), 460);
+      playTone(784, 0.18, "triangle", 0.25, false);
+      setTimeout(() => playTone(1046, 0.28, "triangle", 0.25, false), 180);
+      setTimeout(() => playTone(784, 0.22, "triangle", 0.22, false), 460);
     }
 
-    function makeDistortionCurve(amount = 24) {
+    function makeDistortionCurve(amount = 20) {
       const nSamples = 44100;
       const curve = new Float32Array(nSamples);
       const deg = Math.PI / 180;
@@ -793,21 +917,44 @@
       return processedStream;
     }
 
-    function setMicEnabled(enabled) {
+    function setMicTrackEnabled(enabled) {
       if (rawMicStream) {
         rawMicStream.getAudioTracks().forEach((track) => {
           track.enabled = enabled;
         });
       }
+    }
+
+    function setTransmitGateOpen(open) {
       if (transmitGainNode && audioCtx) {
         const now = audioCtx.currentTime;
-        transmitGainNode.gain.setTargetAtTime(enabled ? 1.18 : 0.0, now, 0.008);
+        transmitGainNode.gain.setTargetAtTime(open ? 1.18 : 0.0, now, 0.008);
       }
       if (staticGainNode && audioCtx) {
         const now = audioCtx.currentTime;
-        const staticLevel = enabled && htFilterEnabled ? 0.007 : 0.0;
+        const staticLevel = open && htFilterEnabled ? 0.007 : 0.0;
         staticGainNode.gain.setTargetAtTime(staticLevel, now, 0.01);
       }
+    }
+
+    function setupMediaSessionControls() {
+      if (!("mediaSession" in navigator)) return;
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: `HT Interkom (${currentRoomDisplay || "Siaga"})`,
+          artist: myDisplayName || "Perangkat HT",
+          album: "Interkom Grup"
+        });
+        navigator.mediaSession.setActionHandler("play", () => {
+          if (!isTalking) startTalking();
+        });
+        navigator.mediaSession.setActionHandler("pause", () => {
+          if (isTalking) stopTalking(true);
+        });
+        navigator.mediaSession.setActionHandler("stop", () => {
+          if (isTalking) stopTalking(true);
+        });
+      } catch (e) {}
     }
 
     async function toggleWakeLock() {
@@ -836,7 +983,9 @@
     }
 
     document.addEventListener("visibilitychange", async () => {
-      if (document.visibilityState === "visible") {
+      if (document.visibilityState === "hidden") {
+        if (isTalking) stopTalking(true);
+      } else if (document.visibilityState === "visible") {
         if (wakeBtn.classList.contains("active") && !wakeLock) {
           try {
             wakeLock = await navigator.wakeLock.request("screen");
@@ -846,6 +995,12 @@
           resumeAllRemoteAudio();
           triggerRetryForStuckPeers("kembali ke layar aktif");
         }
+      }
+    });
+
+    window.addEventListener("blur", () => {
+      if (isTalking) {
+        stopTalking(true);
       }
     });
 
@@ -956,8 +1111,8 @@
       pc.ontrack = (event) => {
         const stream = (event.streams && event.streams[0]) ? event.streams[0] : new MediaStream([event.track]);
         session.audioEl.srcObject = stream;
-        session.audioEl.muted = false;
-        session.audioEl.volume = 1.0;
+        session.audioEl.muted = speakerMuted;
+        session.audioEl.volume = speakerMuted ? 0 : speakerVolume;
         session.audioEl.play()
           .then(() => addLog(`Audio dari ${getPeerLabel(targetPeerId)} aktif!`))
           .catch(() => addLog("Klik 'Tes Bel' sekali untuk membuka blokir audio."));
@@ -1104,7 +1259,6 @@
 
       try {
         const result = await runTransaction(floorRef, (current) => {
-          // Izinkan ambil giliran jika kosong, milik sendiri, atau kunci lama macet > 25 detik
           if (!current || !current.id || current.id === myId || (current.ts && now - current.ts > 25000)) {
             return {
               id: myId,
@@ -1112,11 +1266,11 @@
               ts: now
             };
           }
-          return; // Abort transaction karena sedang dipakai orang lain
+          return;
         });
         return result.committed;
       } catch (e) {
-        return true; // Fallback jika offline sesaat
+        return true;
       }
     }
 
@@ -1145,8 +1299,12 @@
 
       const rawName = nameInput.value.trim();
       myDisplayName = rawName || myId.replace("dev_", "HP-");
+
       try {
         if (rawName) localStorage.setItem("ht_saved_name", rawName);
+        localStorage.setItem("ht_saved_room", room);
+        if (rawPin) localStorage.setItem("ht_saved_pin", rawPin);
+        else localStorage.removeItem("ht_saved_pin");
       } catch (e) {}
 
       ensureAudioContext();
@@ -1175,6 +1333,7 @@
 
       setStatus(`Channel: ${currentRoomDisplay}`, "ok");
       addLog(`Bergabung ke ${currentRoomDisplay} sebagai ${myDisplayName}...`);
+      setupMediaSessionControls();
 
       await remove(ref(db, `rooms/${currentRoomKey}/signals/${myId}`)).catch(() => {});
 
@@ -1189,7 +1348,6 @@
       const mySignalsRef = ref(db, `rooms/${currentRoomKey}/signals/${myId}`);
       onDisconnect(mySignalsRef).remove();
 
-      // Pantau status giliran bicara (Floor Control + Active Speaker)
       const floorRef = ref(db, `rooms/${currentRoomKey}/floor`);
       unsubFloor = onValue(floorRef, (snap) => {
         const val = snap.val();
@@ -1329,10 +1487,14 @@
       if (e) e.preventDefault();
       if (isTalking || pttBtn.disabled || standbyOnlyMode) return;
 
+      if (rogerCloseTimer) {
+        clearTimeout(rogerCloseTimer);
+        rogerCloseTimer = null;
+      }
+
       ensureAudioContext();
       resumeAllRemoteAudio();
 
-      // Cek apakah channel sedang dipakai orang lain
       if (activeSpeaker && activeSpeaker.id && activeSpeaker.id !== myId) {
         playBusyBeep();
         addLog(`Saluran sedang dipakai oleh ${activeSpeaker.name || getPeerLabel(activeSpeaker.id)}.`);
@@ -1347,14 +1509,16 @@
       }
 
       isTalking = true;
-      setMicEnabled(true);
+      setMicTrackEnabled(true);
+      setTransmitGateOpen(true);
       updateFloorAndPttUI();
 
+      // Kirim bunyi squelch pembuka ke lokal & ke penerima
       if (htFilterEnabled) {
-        playSquelchBurst(0.05, 0.08);
-        playTone(1350, 0.05, "square", 0.07);
+        playSquelchBurst(0.05, 0.08, true);
+        playTone(1350, 0.05, "square", 0.07, true);
       } else {
-        playTone(1150, 0.06, "sine", 0.1);
+        playTone(1150, 0.06, "sine", 0.1, true);
       }
 
       if (floorHeartbeatTimer) clearInterval(floorHeartbeatTimer);
@@ -1379,13 +1543,22 @@
       if (!isTalking) return;
 
       isTalking = false;
-      setMicEnabled(false);
+      // Matikan mic lebih dulu agar suara sekitar berhenti, tapi biarkan jalur transmit terbuka sebentar untuk nada roger
+      setMicTrackEnabled(false);
       releaseFloorLock();
       updateFloorAndPttUI();
 
       if (withBeep) {
-        playRogerBeep();
+        playRogerBeep(true);
         addLog("Transmit selesai (roger).");
+        rogerCloseTimer = setTimeout(() => {
+          rogerCloseTimer = null;
+          if (!isTalking) {
+            setTransmitGateOpen(false);
+          }
+        }, 240);
+      } else {
+        setTransmitGateOpen(false);
       }
     }
 
@@ -1407,7 +1580,7 @@
       htFilterBtn.classList.toggle("active", htFilterEnabled);
       updateFilterRouting();
       if (htFilterEnabled) {
-        playSquelchBurst(0.05, 0.07);
+        playSquelchBurst(0.05, 0.07, false);
       }
       addLog(`Filter suara walkie-talkie: ${htFilterEnabled ? "AKTIF" : "NONAKTIF"}.`);
     });
@@ -1421,6 +1594,20 @@
       standbyBtn.classList.toggle("warn-active", standbyOnlyMode);
       updateFloorAndPttUI();
       addLog(standbyOnlyMode ? "Mode Siaga aktif: hanya mendengarkan, tombol bicara dikunci." : "Mode Siaga dimatikan: tombol bicara aktif kembali.");
+    });
+
+    volSlider.addEventListener("input", () => {
+      speakerVolume = Number(volSlider.value) / 100;
+      if (speakerVolume > 0 && speakerMuted) {
+        speakerMuted = false;
+      }
+      applyOutputVolumeToPeers();
+    });
+
+    muteSpkBtn.addEventListener("click", () => {
+      speakerMuted = !speakerMuted;
+      applyOutputVolumeToPeers();
+      addLog(speakerMuted ? "Speaker penerima dibisukan sementara." : "Speaker penerima diaktifkan kembali.");
     });
 
     joinBtn.addEventListener("click", joinRoom);
