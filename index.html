@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="HT Interkom" />
-  <title>HT Interkom Grup v6</title>
+  <title>HT Interkom Grup v7</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23141b29'/%3E%3Crect x='22' y='16' width='20' height='36' rx='6' fill='%2322c55e'/%3E%3Crect x='27' y='6' width='4' height='12' rx='2' fill='%2394a3b8'/%3E%3Ccircle cx='32' cy='34' r='5' fill='%230b0f17'/%3E%3C/svg%3E" />
   <style>
     :root {
@@ -574,6 +574,7 @@
     let floorHeartbeatTimer = null;
     let rogerCloseTimer = null;
     let isTalking = false;
+    let isAcquiringFloor = false;
     let activeSpeaker = null;
     let lastBellSeen = Date.now();
 
@@ -724,7 +725,6 @@
       }
     }
 
-    // Nada bisa dialirkan ke speaker lokal maupun ke transmitGainNode (agar terdengar di HP penerima)
     function playTone(freq = 1050, duration = 0.09, type = "sine", gainVal = 0.14, alsoTransmit = false) {
       try {
         ensureAudioContext();
@@ -1467,6 +1467,7 @@
         leaveBtn.disabled = true;
         pttBtn.disabled = true;
         bellBtn.disabled = true;
+        bellBtn.textContent = "PANGGIL / BUNYIKAN BEL SEMUA";
         reconnectBtn.disabled = true;
         setStatus("Belum Terhubung", "");
         updatePeerSummaryUI();
@@ -1485,7 +1486,7 @@
 
     async function startTalking(e) {
       if (e) e.preventDefault();
-      if (isTalking || pttBtn.disabled || standbyOnlyMode) return;
+      if (isTalking || isAcquiringFloor || pttBtn.disabled || standbyOnlyMode) return;
 
       if (rogerCloseTimer) {
         clearTimeout(rogerCloseTimer);
@@ -1501,7 +1502,14 @@
         return;
       }
 
-      const granted = await acquireFloorLock();
+      isAcquiringFloor = true;
+      let granted = false;
+      try {
+        granted = await acquireFloorLock();
+      } finally {
+        isAcquiringFloor = false;
+      }
+
       if (!granted) {
         playBusyBeep();
         addLog("Saluran baru saja diambil perangkat lain, tunggu sebentar.");
@@ -1543,12 +1551,15 @@
       if (!isTalking) return;
 
       isTalking = false;
-      // Matikan mic lebih dulu agar suara sekitar berhenti, tapi biarkan jalur transmit terbuka sebentar untuk nada roger
+      // Matikan mic lebih dulu agar suara sekitar berhenti, tapi jaga gain tetap stabil selama nada roger
       setMicTrackEnabled(false);
       releaseFloorLock();
       updateFloorAndPttUI();
 
       if (withBeep) {
+        if (transmitGainNode && audioCtx) {
+          transmitGainNode.gain.setValueAtTime(1.18, audioCtx.currentTime);
+        }
         playRogerBeep(true);
         addLog("Transmit selesai (roger).");
         rogerCloseTimer = setTimeout(() => {
@@ -1556,7 +1567,7 @@
           if (!isTalking) {
             setTransmitGateOpen(false);
           }
-        }, 240);
+        }, 260);
       } else {
         setTransmitGateOpen(false);
       }
@@ -1566,12 +1577,31 @@
       if (!currentRoomKey) return;
       ensureAudioContext();
       playChime();
-      await set(ref(db, `rooms/${currentRoomKey}/bell`), {
-        from: myId,
-        name: myDisplayName,
-        ts: Date.now()
-      });
-      addLog("Mengirim nada panggil / bel ke semua perangkat...");
+      bellBtn.disabled = true;
+      const origText = "PANGGIL / BUNYIKAN BEL SEMUA";
+      bellBtn.textContent = "MENGIRIM PANGGILAN BEL...";
+      try {
+        await set(ref(db, `rooms/${currentRoomKey}/bell`), {
+          from: myId,
+          name: myDisplayName,
+          ts: Date.now()
+        });
+        const targetCount = peers.size;
+        bellBtn.textContent = targetCount > 0 ? `BEL TERKIRIM KE ${targetCount} PERANGKAT!` : "BEL TERKIRIM KE CHANNEL!";
+        addLog(targetCount > 0
+          ? `Nada panggil / bel terkirim ke ${targetCount} perangkat.`
+          : "Nada panggil / bel terkirim ke channel (belum ada perangkat lain terhubung).");
+      } catch (err) {
+        bellBtn.textContent = "GAGAL MENGIRIM BEL";
+        addLog("Gagal mengirim bel: " + err.message);
+      } finally {
+        setTimeout(() => {
+          if (currentRoomKey) {
+            bellBtn.disabled = false;
+            bellBtn.textContent = origText;
+          }
+        }, 1200);
+      }
     }
 
     htFilterBtn.addEventListener("click", () => {
