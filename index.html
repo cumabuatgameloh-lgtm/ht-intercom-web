@@ -4,7 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0b0f17" />
-  <title>HT Interkom WebRTC</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="HT Interkom" />
+  <title>HT Interkom Grup v7</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23141b29'/%3E%3Crect x='22' y='16' width='20' height='36' rx='6' fill='%2322c55e'/%3E%3Crect x='27' y='6' width='4' height='12' rx='2' fill='%2394a3b8'/%3E%3Ccircle cx='32' cy='34' r='5' fill='%230b0f17'/%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #0b0f17;
@@ -15,6 +19,7 @@
       --accent: #22c55e;
       --ptt-idle: #2563eb;
       --ptt-active: #ef4444;
+      --ptt-busy: #d97706;
       --border: #283548;
     }
 
@@ -38,7 +43,7 @@
 
     .app {
       width: 100%;
-      max-width: 440px;
+      max-width: 460px;
       display: flex;
       flex-direction: column;
       gap: 14px;
@@ -103,7 +108,7 @@
       font-family: inherit;
       border: none;
       border-radius: 12px;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
     }
 
     input {
@@ -111,9 +116,10 @@
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 11px 12px;
+      padding: 10px 12px;
       user-select: text;
       -webkit-user-select: text;
+      min-width: 0;
     }
 
     button {
@@ -134,20 +140,20 @@
     .btn-connect {
       background: var(--accent);
       color: #052e16;
-      padding: 11px 16px;
+      padding: 10px 16px;
     }
 
     .btn-leave {
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 11px 14px;
+      padding: 10px 14px;
     }
 
     .toggles {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
       margin-top: 10px;
     }
 
@@ -155,8 +161,9 @@
       background: var(--card-2);
       color: var(--muted);
       border: 1px solid var(--border);
-      padding: 10px;
-      font-size: 0.85rem;
+      padding: 9px 4px;
+      font-size: 0.72rem;
+      line-height: 1.2;
     }
 
     .btn-toggle.active {
@@ -165,22 +172,150 @@
       background: rgba(34, 197, 94, 0.14);
     }
 
+    .btn-toggle.warn-active {
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.55);
+      background: rgba(245, 158, 11, 0.16);
+    }
+
+    .btn-toggle.danger-active {
+      color: #fecaca;
+      border-color: rgba(239, 68, 68, 0.55);
+      background: rgba(239, 68, 68, 0.18);
+    }
+
+    .vol-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+    }
+
+    .vol-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+      min-width: 78px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      padding: 0;
+      margin: 0;
+      height: 6px;
+      background: #2e3b52;
+      border-radius: 999px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .btn-mute-spk {
+      padding: 6px 10px;
+      font-size: 0.74rem;
+      border-radius: 9px;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .btn-mute-spk.muted {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.55);
+    }
+
+    .speaker-banner {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      text-align: center;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--muted);
+      transition: all 0.15s ease;
+    }
+
+    .speaker-banner.active {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.2);
+    }
+
+    .speaker-banner.self {
+      background: rgba(34, 197, 94, 0.15);
+      border-color: rgba(34, 197, 94, 0.5);
+      color: #86efac;
+    }
+
+    .peers-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .peer-pill {
+      font-size: 0.74rem;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .peer-pill.live {
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.45);
+      background: rgba(34, 197, 94, 0.12);
+    }
+
+    .peer-pill.talking-now {
+      color: #fecaca;
+      border-color: rgba(239, 68, 68, 0.7);
+      background: rgba(239, 68, 68, 0.22);
+    }
+
+    .peer-pill.connecting {
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .peer-pill.failed {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.45);
+      background: rgba(239, 68, 68, 0.12);
+    }
+
     .ptt-area {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 22px 14px;
-      gap: 14px;
+      padding: 18px 14px;
+      gap: 12px;
     }
 
     .ptt-btn {
-      width: 220px;
-      height: 220px;
+      width: 210px;
+      height: 210px;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 30%, #3b82f6, var(--ptt-idle));
       color: #fff;
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       line-height: 1.3;
       box-shadow: 0 14px 32px rgba(37, 99, 235, 0.35), inset 0 2px 6px rgba(255, 255, 255, 0.25);
       border: 4px solid rgba(255, 255, 255, 0.14);
@@ -189,7 +324,7 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      touch-action: none;
+      touch-action: manipulation;
     }
 
     .ptt-btn.talking {
@@ -198,10 +333,15 @@
       transform: scale(0.97);
     }
 
+    .ptt-btn.busy {
+      background: radial-gradient(circle at 35% 30%, #f59e0b, var(--ptt-busy));
+      box-shadow: 0 10px 24px rgba(217, 119, 6, 0.35);
+    }
+
     .ptt-sub {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 600;
-      opacity: 0.9;
+      opacity: 0.92;
     }
 
     .btn-bell {
@@ -209,8 +349,8 @@
       background: rgba(245, 158, 11, 0.16);
       color: #fde68a;
       border: 1px solid rgba(245, 158, 11, 0.45);
-      padding: 13px;
-      font-size: 0.98rem;
+      padding: 12px;
+      font-size: 0.94rem;
     }
 
     .btn-reconnect {
@@ -219,13 +359,13 @@
       color: #93c5fd;
       border: 1px solid rgba(59, 130, 246, 0.4);
       padding: 10px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
     }
 
     .log {
-      font-size: 0.8rem;
+      font-size: 0.79rem;
       color: var(--muted);
-      max-height: 140px;
+      max-height: 135px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -240,9 +380,10 @@
     }
 
     .hint {
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       color: var(--muted);
       line-height: 1.45;
+      text-align: center;
     }
   </style>
 </head>
@@ -250,52 +391,68 @@
   <div class="app">
     <div class="card">
       <div class="header">
-        <div class="title">HT Interkom</div>
+        <div class="title">HT Interkom Grup</div>
         <div id="statusBadge" class="badge">Belum Terhubung</div>
       </div>
 
       <div class="row">
-        <input id="roomInput" type="text" value="RUMAH-01" maxlength="32" placeholder="Kode Channel (mis: RUMAH-01)" />
+        <input id="nameInput" type="text" maxlength="18" placeholder="Nama HP (mis: Ayah / Bubu)" />
+        <input id="pinInput" type="password" inputmode="numeric" maxlength="12" placeholder="PIN (opsional)" style="max-width: 130px;" />
+      </div>
+
+      <div class="row">
+        <input id="roomInput" type="text" value="RUMAH-01" maxlength="32" placeholder="Kode Channel" />
         <button id="joinBtn" class="btn-connect">Gabung</button>
         <button id="leaveBtn" class="btn-leave" disabled>Keluar</button>
       </div>
 
       <div class="toggles">
-        <button id="wakeBtn" class="btn-toggle" type="button">Jaga Layar: OFF</button>
-        <button id="testAudioBtn" class="btn-toggle" type="button">Tes Suara / Bel</button>
+        <button id="wakeBtn" class="btn-toggle" type="button">Layar: OFF</button>
+        <button id="htFilterBtn" class="btn-toggle active" type="button">Efek HT: ON</button>
+        <button id="standbyBtn" class="btn-toggle" type="button">Siaga: OFF</button>
+        <button id="testAudioBtn" class="btn-toggle" type="button">Tes Bel</button>
+        <button id="reloadAppBtn" class="btn-toggle" type="button">Update</button>
+      </div>
+
+      <div class="vol-row">
+        <span id="volLabel" class="vol-label">Volume: 100%</span>
+        <input id="volSlider" type="range" min="0" max="100" value="100" />
+        <button id="muteSpkBtn" class="btn-mute-spk" type="button">Mute Spk</button>
       </div>
     </div>
 
     <div class="card ptt-area">
+      <div id="speakerBanner" class="speaker-banner">Channel Kosong / Siap Dipakai</div>
       <div id="peerStatus" class="badge warn">Menunggu perangkat lain di channel...</div>
+      <div id="peersList" class="peers-list"></div>
 
       <button id="pttBtn" class="ptt-btn" type="button" disabled>
-        <span>TAHAN</span>
-        <span>UNTUK BICARA</span>
-        <span class="ptt-sub">Lepas untuk mute</span>
+        <span id="pttLine1">KLIK</span>
+        <span id="pttLine2">UNTUK BICARA</span>
+        <span id="pttSub" class="ptt-sub">Klik lagi untuk berhenti</span>
       </button>
 
       <button id="bellBtn" class="btn-bell" type="button" disabled>
-        PANGGIL / BUNYIKAN BEL
+        PANGGIL / BUNYIKAN BEL SEMUA
       </button>
 
       <button id="reconnectBtn" class="btn-reconnect" type="button" disabled>
-        Sambungkan Ulang Audio
+        Sambungkan Ulang Semua Audio
       </button>
 
       <div class="hint">
-        Pastikan badge di atas bertuliskan <strong>Terhubung Live</strong> sebelum menahan tombol bicara.
+        Saat aplikasi di-<em>minimize</em>, tombol <strong>PTT</strong> melayang muncul di layar: klik sekali untuk bicara, klik lagi untuk berhenti.
       </div>
     </div>
 
     <div class="card">
       <div id="logBox" class="log">
-        <div>Siap. Masukkan nama channel lalu tekan Gabung.</div>
+        <div>Siap. Data nama & channel terakhir otomatis diingat. Tekan Gabung.</div>
       </div>
     </div>
   </div>
 
-  <audio id="remoteAudio" autoplay playsinline></audio>
+  <div id="audioPool" style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;"></div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -306,7 +463,8 @@
       push,
       onValue,
       remove,
-      onDisconnect
+      onDisconnect,
+      runTransaction
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const firebaseConfig = {
@@ -326,44 +484,87 @@
       iceServers: [
         { urls: "stun:stun.l.google.com:19302" },
         { urls: "stun:stun1.l.google.com:19302" },
-        { urls: "stun:stun2.l.google.com:19302" },
-        { urls: "stun:stun3.l.google.com:19302" }
+        {
+          urls: [
+            "turn:GANTI_DOMAIN_TURN_KAMU:3478?transport=udp",
+            "turn:GANTI_DOMAIN_TURN_KAMU:3478?transport=tcp",
+            "turns:GANTI_DOMAIN_TURN_KAMU:443?transport=tcp"
+          ],
+          username: "GANTI_USERNAME_TURN",
+          credential: "GANTI_PASSWORD_TURN"
+        }
       ],
-      iceCandidatePoolSize: 5
+      iceCandidatePoolSize: 8
     };
 
     const myId = "dev_" + Math.random().toString(36).slice(2, 9);
 
     const statusBadge = document.getElementById("statusBadge");
+    const speakerBanner = document.getElementById("speakerBanner");
     const peerStatus = document.getElementById("peerStatus");
+    const peersList = document.getElementById("peersList");
+    const nameInput = document.getElementById("nameInput");
+    const pinInput = document.getElementById("pinInput");
     const roomInput = document.getElementById("roomInput");
     const joinBtn = document.getElementById("joinBtn");
     const leaveBtn = document.getElementById("leaveBtn");
     const wakeBtn = document.getElementById("wakeBtn");
+    const htFilterBtn = document.getElementById("htFilterBtn");
+    const standbyBtn = document.getElementById("standbyBtn");
     const testAudioBtn = document.getElementById("testAudioBtn");
+    const reloadAppBtn = document.getElementById("reloadAppBtn");
+    const volLabel = document.getElementById("volLabel");
+    const volSlider = document.getElementById("volSlider");
+    const muteSpkBtn = document.getElementById("muteSpkBtn");
     const pttBtn = document.getElementById("pttBtn");
+    const pttLine1 = document.getElementById("pttLine1");
+    const pttLine2 = document.getElementById("pttLine2");
+    const pttSub = document.getElementById("pttSub");
     const bellBtn = document.getElementById("bellBtn");
     const reconnectBtn = document.getElementById("reconnectBtn");
     const logBox = document.getElementById("logBox");
-    const remoteAudio = document.getElementById("remoteAudio");
+    const audioPool = document.getElementById("audioPool");
+
+    try {
+      const savedName = localStorage.getItem("ht_saved_name");
+      const savedRoom = localStorage.getItem("ht_saved_room");
+      const savedPin = localStorage.getItem("ht_saved_pin");
+      if (savedName) nameInput.value = savedName;
+      if (savedRoom) roomInput.value = savedRoom;
+      if (savedPin) pinInput.value = savedPin;
+    } catch (e) {}
 
     let audioCtx = null;
     let wakeLock = null;
-    let localStream = null;
-    let pc = null;
-    let currentRoom = null;
+    let rawMicStream = null;
+    let processedStream = null;
+    let transmitGainNode = null;
+    let staticGainNode = null;
+    let dryGainNode = null;
+    let wetGainNode = null;
+    let htFilterEnabled = true;
+    let standbyOnlyMode = false;
+    let speakerMuted = false;
+    let speakerVolume = 1.0;
+
+    let currentRoomKey = null;
+    let currentRoomDisplay = null;
+    let myDisplayName = "";
     let unsubPeers = null;
     let unsubInbox = null;
     let unsubBell = null;
-    let peerId = null;
+    let unsubFloor = null;
+    let watchdogTimer = null;
+    let floorHeartbeatTimer = null;
+    let pttSafetyTimer = null;
     let isTalking = false;
+    let isAcquiringFloor = false;
+    let activeSpeaker = null;
     let lastBellSeen = Date.now();
+    let isReconnectingPeers = false;
 
-    let appliedOfferSdp = null;
-    let appliedAnswerSdp = null;
-    let processedCandidates = new Set();
-    let pendingCandidates = [];
-    let isNegotiating = false;
+    const peers = new Map();
+    const knownPeerNames = new Map();
 
     function addLog(msg) {
       const time = new Date().toLocaleTimeString("id-ID", { hour12: false });
@@ -377,439 +578,1111 @@
       statusBadge.className = "badge" + (type ? ` ${type}` : "");
     }
 
-    function setPeerBadge(text, type = "warn") {
-      peerStatus.textContent = text;
-      peerStatus.className = `badge ${type}`;
+    function setFloatingState(state) {
+      try {
+        if (window.AndroidIntercom && typeof window.AndroidIntercom.updateFloatingState === "function") {
+          window.AndroidIntercom.updateFloatingState(state);
+        }
+      } catch (e) {}
     }
 
-    function ensureAudioContext() {
+    function notifyAndroidService(active, roomLabel = "") {
+      try {
+        if (window.AndroidIntercom) {
+          if (active) {
+            window.AndroidIntercom.startService(roomLabel || "Siaga");
+          } else {
+            window.AndroidIntercom.stopService();
+          }
+        }
+        if (window.AndroidHT) {
+          if (active) {
+            window.AndroidHT.startForegroundIntercom(roomLabel || "Siaga");
+          } else {
+            window.AndroidHT.stopForegroundIntercom();
+          }
+        }
+      } catch (e) {}
+    }
+
+    function getPeerLabel(id) {
+      return knownPeerNames.get(id) || id.replace("dev_", "HP-");
+    }
+
+    function applyOutputVolumeToPeers() {
+      const effectiveVol = speakerMuted ? 0 : speakerVolume;
+      for (const session of peers.values()) {
+        if (session.remoteGain) {
+          session.remoteGain.gain.value = effectiveVol;
+          if (session.audioEl) {
+            session.audioEl.muted = true;
+            session.audioEl.volume = 0;
+          }
+        } else if (session.audioEl) {
+          session.audioEl.muted = speakerMuted;
+          session.audioEl.volume = effectiveVol;
+        }
+      }
+      volLabel.textContent = speakerMuted ? "Volume: MUTE" : `Volume: ${Math.round(speakerVolume * 100)}%`;
+      muteSpkBtn.textContent = speakerMuted ? "Unmute" : "Mute Spk";
+      muteSpkBtn.classList.toggle("muted", speakerMuted);
+    }
+
+    function updateFloorAndPttUI() {
+      const speakerId = activeSpeaker && activeSpeaker.id ? activeSpeaker.id : null;
+      const speakerName = activeSpeaker && activeSpeaker.name ? activeSpeaker.name : (speakerId ? getPeerLabel(speakerId) : "");
+
+      if (!currentRoomKey) {
+        pttBtn.disabled = true;
+        pttBtn.classList.remove("talking", "busy");
+        pttLine1.textContent = "KLIK";
+        pttLine2.textContent = "UNTUK BICARA";
+        pttSub.textContent = "Klik lagi untuk berhenti";
+        speakerBanner.textContent = "Belum Masuk Channel";
+        speakerBanner.className = "speaker-banner";
+        setFloatingState("idle");
+        return;
+      }
+
+      if (standbyOnlyMode) {
+        pttBtn.disabled = true;
+        pttBtn.classList.remove("talking", "busy");
+        pttLine1.textContent = "MODE SIAGA";
+        pttLine2.textContent = "HANYA DENGAR";
+        pttSub.textContent = "Matikan Siaga untuk bicara";
+        speakerBanner.textContent = speakerId && speakerId !== myId
+          ? `Menerima suara dari ${speakerName}...`
+          : "Mode Siaga Aktif (Hanya Mendengar)";
+        speakerBanner.className = speakerId && speakerId !== myId ? "speaker-banner active" : "speaker-banner";
+        setFloatingState(speakerId && speakerId !== myId ? "receiving" : "idle");
+        return;
+      }
+
+      if (isTalking) {
+        pttBtn.disabled = false;
+        pttBtn.classList.add("talking");
+        pttBtn.classList.remove("busy");
+        pttLine1.textContent = "KLIK LAGI";
+        pttLine2.textContent = "UNTUK STOP";
+        pttSub.textContent = "Sedang mengudara...";
+        speakerBanner.textContent = `Kamu (${myDisplayName}) sedang mengudara...`;
+        speakerBanner.className = "speaker-banner self";
+        setFloatingState("talking");
+        return;
+      }
+
+      if (speakerId && speakerId !== myId) {
+        pttBtn.disabled = true;
+        pttBtn.classList.remove("talking");
+        pttBtn.classList.add("busy");
+        pttLine1.textContent = "SIBUK";
+        pttLine2.textContent = speakerName.toUpperCase();
+        pttSub.textContent = "Tunggu lawan selesai bicara";
+        speakerBanner.textContent = `${speakerName} sedang berbicara...`;
+        speakerBanner.className = "speaker-banner active";
+        setFloatingState("receiving");
+        return;
+      }
+
+      pttBtn.disabled = false;
+      pttBtn.classList.remove("talking", "busy");
+      pttLine1.textContent = "KLIK";
+      pttLine2.textContent = "UNTUK BICARA";
+      pttSub.textContent = "Klik lagi untuk berhenti";
+      speakerBanner.textContent = "Channel Kosong / Siap Dipakai";
+      speakerBanner.className = "speaker-banner";
+      setFloatingState("idle");
+    }
+
+    function isPeerConnected(session) {
+      if (!session || !session.pc) return false;
+      const cs = session.pc.connectionState;
+      const ics = session.pc.iceConnectionState;
+      return cs === "connected" || ics === "connected" || ics === "completed";
+    }
+
+    function renderPeersList() {
+      const speakerId = activeSpeaker && activeSpeaker.id ? activeSpeaker.id : null;
+      const items = [];
+
+      if (currentRoomKey) {
+        items.push(`<span class="peer-pill live">${myDisplayName} (Kamu)</span>`);
+      }
+
+      for (const [peerId, session] of peers.entries()) {
+        const label = getPeerLabel(peerId);
+        let cls = "peer-pill";
+        let stateText = "";
+        const connected = isPeerConnected(session);
+        const cs = session.pc ? session.pc.connectionState : "new";
+        const ics = session.pc ? session.pc.iceConnectionState : "new";
+        if (speakerId === peerId) {
+          cls += " talking-now";
+          stateText = " • TX";
+        } else if (connected) {
+          cls += " live";
+          stateText = " • OK";
+        } else if (cs === "failed" || cs === "disconnected" || ics === "failed") {
+          cls += " failed";
+          stateText = " • Putus";
+        } else {
+          cls += " connecting";
+          stateText = " • Sync";
+        }
+        items.push(`<span class="${cls}">${label}${stateText}</span>`);
+      }
+
+      peersList.innerHTML = items.join("");
+
+      const total = peers.size;
+      if (!currentRoomKey) {
+        peerStatus.textContent = "Menunggu perangkat lain di channel...";
+        peerStatus.className = "badge warn";
+        return;
+      }
+
+      if (total === 0) {
+        peerStatus.textContent = "Sendirian di channel — tunggu HP lain gabung";
+        peerStatus.className = "badge warn";
+        return;
+      }
+
+      let connectedCount = 0;
+      for (const session of peers.values()) {
+        if (isPeerConnected(session)) connectedCount++;
+      }
+
+      if (connectedCount === total) {
+        peerStatus.textContent = `Audio siap dengan ${total} perangkat lain`;
+        peerStatus.className = "badge ok";
+      } else {
+        peerStatus.textContent = `Terhubung ${connectedCount}/${total} perangkat (menghubungkan...)`;
+        peerStatus.className = "badge warn";
+      }
+    }
+
+    async function ensureAudioContext() {
       if (!audioCtx) {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         audioCtx = new AudioContextClass();
       }
       if (audioCtx.state === "suspended") {
-        audioCtx.resume().catch(() => {});
+        await audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function applyFilterMix() {
+      if (!dryGainNode || !wetGainNode || !staticGainNode) return;
+      if (htFilterEnabled) {
+        dryGainNode.gain.value = 0.0;
+        wetGainNode.gain.value = 1.35;
+        staticGainNode.gain.value = isTalking ? 0.012 : 0.0;
+      } else {
+        dryGainNode.gain.value = 1.0;
+        wetGainNode.gain.value = 0.0;
+        staticGainNode.gain.value = 0.0;
       }
     }
 
-    function playTone(freq = 1050, duration = 0.09, type = "sine", gainVal = 0.14) {
+    async function ensureMicAndPipeline() {
+      const ctx = await ensureAudioContext();
+      if (processedStream && transmitGainNode) {
+        applyFilterMix();
+        return processedStream;
+      }
+
+      rawMicStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+          channelCount: 1
+        },
+        video: false
+      });
+
+      const micSource = ctx.createMediaStreamSource(rawMicStream);
+
+      dryGainNode = ctx.createGain();
+      wetGainNode = ctx.createGain();
+      transmitGainNode = ctx.createGain();
+      transmitGainNode.gain.value = 0.0;
+
+      const highpass = ctx.createBiquadFilter();
+      highpass.type = "highpass";
+      highpass.frequency.value = 340;
+
+      const bandpass = ctx.createBiquadFilter();
+      bandpass.type = "bandpass";
+      bandpass.frequency.value = 1450;
+      bandpass.Q.value = 1.15;
+
+      const lowpass = ctx.createBiquadFilter();
+      lowpass.type = "lowpass";
+      lowpass.frequency.value = 3100;
+
+      const shaper = ctx.createWaveShaper();
+      const curve = new Float32Array(256);
+      for (let i = 0; i < 256; i++) {
+        const x = (i * 2) / 256 - 1;
+        curve[i] = Math.tanh(x * 2.1);
+      }
+      shaper.curve = curve;
+      shaper.oversample = "2x";
+
+      const compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.value = -20;
+      compressor.knee.value = 14;
+      compressor.ratio.value = 6;
+      compressor.attack.value = 0.005;
+      compressor.release.value = 0.12;
+
+      const bufferSize = ctx.sampleRate * 2;
+      const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        output[i] = (Math.random() * 2 - 1) * 0.35;
+      }
+      const whiteNoise = ctx.createBufferSource();
+      whiteNoise.buffer = noiseBuffer;
+      whiteNoise.loop = true;
+
+      const noiseFilter = ctx.createBiquadFilter();
+      noiseFilter.type = "bandpass";
+      noiseFilter.frequency.value = 1800;
+      noiseFilter.Q.value = 0.8;
+
+      staticGainNode = ctx.createGain();
+      staticGainNode.gain.value = 0.0;
+
+      whiteNoise.connect(noiseFilter);
+      noiseFilter.connect(staticGainNode);
+      staticGainNode.connect(transmitGainNode);
+
+      micSource.connect(dryGainNode);
+      dryGainNode.connect(transmitGainNode);
+
+      micSource.connect(highpass);
+      highpass.connect(bandpass);
+      bandpass.connect(lowpass);
+      lowpass.connect(shaper);
+      shaper.connect(compressor);
+      compressor.connect(wetGainNode);
+      wetGainNode.connect(transmitGainNode);
+
+      const dest = ctx.createMediaStreamDestination();
+      transmitGainNode.connect(dest);
+
+      whiteNoise.start();
+      applyFilterMix();
+      processedStream = dest.stream;
+      return processedStream;
+    }
+
+    async function playToneSequence(notes) {
       try {
-        ensureAudioContext();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + duration);
+        const ctx = await ensureAudioContext();
+        let startTime = ctx.currentTime + 0.02;
+        for (const n of notes) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = n.type || "sine";
+          osc.frequency.setValueAtTime(n.freq, startTime);
+
+          const vol = (n.gain || 0.22) * (speakerMuted ? 0 : Math.max(0.15, speakerVolume));
+          gain.gain.setValueAtTime(0.0001, startTime);
+          gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), startTime + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, startTime + n.duration);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(startTime);
+          osc.stop(startTime + n.duration + 0.02);
+          startTime += n.duration + (n.gap || 0.03);
+        }
       } catch (e) {}
     }
 
     function playRogerBeep() {
-      playTone(920, 0.07, "sine", 0.12);
-      setTimeout(() => playTone(1240, 0.09, "sine", 0.12), 75);
+      playToneSequence([
+        { freq: 1180, duration: 0.075, gap: 0.025, type: "triangle", gain: 0.16 },
+        { freq: 1560, duration: 0.095, gap: 0.0, type: "triangle", gain: 0.16 }
+      ]);
     }
 
-    function playChime() {
-      playTone(784, 0.18, "triangle", 0.25);
-      setTimeout(() => playTone(1046, 0.28, "triangle", 0.25), 180);
-      setTimeout(() => playTone(784, 0.22, "triangle", 0.22), 460);
+    function playCallBell() {
+      playToneSequence([
+        { freq: 880, duration: 0.16, gap: 0.04, type: "sine", gain: 0.34 },
+        { freq: 1174.66, duration: 0.16, gap: 0.04, type: "sine", gain: 0.34 },
+        { freq: 880, duration: 0.16, gap: 0.04, type: "sine", gain: 0.34 },
+        { freq: 1318.5, duration: 0.28, gap: 0.0, type: "sine", gain: 0.38 }
+      ]);
     }
 
-    async function toggleWakeLock() {
-      if (!("wakeLock" in navigator)) {
-        addLog("Browser ini tidak mendukung Wake Lock otomatis.");
-        return;
-      }
-      if (!wakeLock) {
-        try {
-          wakeLock = await navigator.wakeLock.request("screen");
-          wakeBtn.textContent = "Jaga Layar: ON";
-          wakeBtn.classList.add("active");
-          addLog("Layar dijaga tetap menyala.");
-          wakeLock.addEventListener("release", () => {
-            wakeLock = null;
-            wakeBtn.textContent = "Jaga Layar: OFF";
-            wakeBtn.classList.remove("active");
-          });
-        } catch (err) {
-          addLog("Gagal mengaktifkan Jaga Layar: " + err.message);
-        }
+    function sanitizeRoomKey(raw) {
+      const cleaned = raw.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "_").slice(0, 32);
+      const pin = pinInput.value.trim().replace(/[^A-Za-z0-9_-]/g, "").slice(0, 12);
+      return pin ? `${cleaned}__PIN_${pin}` : cleaned;
+    }
+
+    function createPeerSession(peerId, isInitiator) {
+      if (peers.has(peerId)) return peers.get(peerId);
+
+      const pc = new RTCPeerConnection(rtcConfig);
+      const audioEl = document.createElement("audio");
+      audioEl.autoplay = true;
+      audioEl.playsInline = true;
+      audioEl.controls = false;
+      audioEl.muted = speakerMuted;
+      audioEl.volume = speakerMuted ? 0 : speakerVolume;
+      audioPool.appendChild(audioEl);
+
+      const session = {
+        peerId,
+        pc,
+        audioEl,
+        makingOffer: false,
+        ignoreOffer: false,
+        pendingCandidates: [],
+        hasRemoteDescription: false,
+        hasLocalTrack: false,
+        createdAt: Date.now(),
+        disconnectedSince: null
+      };
+      peers.set(peerId, session);
+
+      if (processedStream) {
+        processedStream.getTracks().forEach((track) => {
+          pc.addTrack(track, processedStream);
+          session.hasLocalTrack = true;
+        });
       } else {
-        await wakeLock.release();
-        wakeLock = null;
-      }
-    }
-
-    document.addEventListener("visibilitychange", async () => {
-      if (document.visibilityState === "visible" && wakeBtn.classList.contains("active") && !wakeLock) {
         try {
-          wakeLock = await navigator.wakeLock.request("screen");
+          pc.addTransceiver("audio", { direction: "sendrecv" });
         } catch (e) {}
       }
-    });
 
-    async function initMic() {
-      if (localStream) return localStream;
-      localStream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true
-        },
-        video: false
-      });
-      localStream.getAudioTracks().forEach((t) => (t.enabled = false));
-      return localStream;
-    }
+      pc.ontrack = async (event) => {
+        const remoteStream = (event.streams && event.streams[0])
+          ? event.streams[0]
+          : new MediaStream([event.track]);
+        audioEl.srcObject = remoteStream;
+        audioEl.play().catch(() => {});
 
-    function setMicEnabled(enabled) {
-      if (!localStream) return;
-      localStream.getAudioTracks().forEach((track) => {
-        track.enabled = enabled;
-      });
-    }
+        try {
+          const ctx = await ensureAudioContext();
+          if (!session.remoteSource) {
+            const src = ctx.createMediaStreamSource(remoteStream);
+            const rGain = ctx.createGain();
+            rGain.gain.value = speakerMuted ? 0 : speakerVolume;
+            src.connect(rGain);
+            rGain.connect(ctx.destination);
+            session.remoteSource = src;
+            session.remoteGain = rGain;
+          }
+        } catch (e) {}
 
-    function closePeerConnection() {
-      if (pc) {
-        try { pc.close(); } catch (e) {}
-        pc = null;
-      }
-      appliedOfferSdp = null;
-      appliedAnswerSdp = null;
-      processedCandidates.clear();
-      pendingCandidates = [];
-      isNegotiating = false;
-    }
-
-    function createPeerConnection(targetPeerId) {
-      closePeerConnection();
-      pc = new RTCPeerConnection(rtcConfig);
-
-      if (localStream) {
-        localStream.getTracks().forEach((track) => {
-          pc.addTrack(track, localStream);
-        });
-      }
-
-      pc.ontrack = (event) => {
-        const stream = (event.streams && event.streams[0]) ? event.streams[0] : new MediaStream([event.track]);
-        remoteAudio.srcObject = stream;
-        remoteAudio.muted = false;
-        remoteAudio.volume = 1.0;
-        remoteAudio.play()
-          .then(() => addLog("Audio masuk aktif & siap diputar!"))
-          .catch(() => addLog("Klik 'Tes Suara / Bel' sekali untuk membuka blokir audio."));
+        applyOutputVolumeToPeers();
+        addLog(`Jalur audio aktif dengan ${getPeerLabel(peerId)}.`);
+        renderPeersList();
       };
 
-      pc.onicecandidate = (event) => {
-        if (event.candidate && currentRoom && targetPeerId) {
-          const candRef = ref(db, `rooms/${currentRoom}/signals/${targetPeerId}/${myId}/candidates`);
-          push(candRef, event.candidate.toJSON());
+      pc.onicecandidate = async (event) => {
+        if (event.candidate && currentRoomKey) {
+          const candRef = push(ref(db, `rooms/${currentRoomKey}/signals/${peerId}/${myId}/candidates`));
+          await set(candRef, event.candidate.toJSON());
+        }
+      };
+
+      pc.onconnectionstatechange = () => {
+        renderPeersList();
+        const state = pc.connectionState;
+        if (state === "connected") {
+          session.disconnectedSince = null;
+          addLog(`Terhubung penuh (P2P) dengan ${getPeerLabel(peerId)}.`);
+          if (session.audioEl && session.audioEl.srcObject) {
+            session.audioEl.play().catch(() => {});
+          }
+        } else if (state === "disconnected") {
+          if (!session.disconnectedSince) {
+            session.disconnectedSince = Date.now();
+          }
+        } else if (state === "failed") {
+          addLog(`Koneksi audio ke ${getPeerLabel(peerId)} terputus, menyambungkan ulang...`);
+          restartPeerConnection(peerId);
         }
       };
 
       pc.oniceconnectionstatechange = () => {
-        const state = pc.iceConnectionState;
-        addLog(`Status jaringan suara: ${state}`);
-        if (state === "connected" || state === "completed") {
-          setPeerBadge("Terhubung Live (Siap Bicara)", "ok");
-        } else if (state === "checking") {
-          setPeerBadge("Menyambungkan jalur suara...", "warn");
-        } else if (state === "failed" || state === "disconnected") {
-          setPeerBadge("Jalur suara terputus (coba Sambungkan Ulang)", "err");
+        const iceState = pc.iceConnectionState;
+        if (iceState === "connected" || iceState === "completed") {
+          session.disconnectedSince = null;
+          if (session.audioEl && session.audioEl.srcObject) {
+            session.audioEl.play().catch(() => {});
+          }
+          renderPeersList();
+        } else if (iceState === "failed") {
+          restartPeerConnection(peerId);
         }
       };
 
-      return pc;
+      if (isInitiator) {
+        negotiateWithPeer(session);
+      }
+
+      renderPeersList();
+      return session;
     }
 
-    async function flushPendingCandidates() {
-      if (!pc || !pc.remoteDescription) return;
-      while (pendingCandidates.length > 0) {
-        const c = pendingCandidates.shift();
+    async function attachLocalStreamToAllPeers() {
+      const stream = await ensureMicAndPipeline();
+      const audioTrack = stream.getAudioTracks()[0];
+      for (const session of peers.values()) {
+        if (!session.hasLocalTrack && audioTrack) {
+          const sender = session.pc.getSenders().find((s) => !s.track || s.track.kind === "audio");
+          if (sender && typeof sender.replaceTrack === "function") {
+            await sender.replaceTrack(audioTrack);
+            session.hasLocalTrack = true;
+          } else {
+            stream.getTracks().forEach((track) => {
+              session.pc.addTrack(track, stream);
+            });
+            session.hasLocalTrack = true;
+            await negotiateWithPeer(session);
+          }
+        }
+      }
+    }
+
+    async function negotiateWithPeer(session) {
+      const { pc, peerId } = session;
+      if (!currentRoomKey || session.makingOffer) return;
+      try {
+        session.makingOffer = true;
+        const offer = await pc.createOffer();
+        if (pc.signalingState !== "stable") return;
+        await pc.setLocalDescription(offer);
+        await set(ref(db, `rooms/${currentRoomKey}/signals/${peerId}/${myId}/offer`), {
+          type: pc.localDescription.type,
+          sdp: pc.localDescription.sdp,
+          fromName: myDisplayName,
+          ts: Date.now()
+        });
+      } catch (e) {
+      } finally {
+        session.makingOffer = false;
+      }
+    }
+
+    async function flushPendingCandidates(session) {
+      if (!session.hasRemoteDescription || !session.pendingCandidates.length) return;
+      const list = [...session.pendingCandidates];
+      session.pendingCandidates = [];
+      for (const c of list) {
         try {
-          await pc.addIceCandidate(new RTCIceCandidate(c));
+          await session.pc.addIceCandidate(new RTCIceCandidate(c));
         } catch (e) {}
       }
     }
 
-    async function startCallToPeer(targetPeerId) {
-      if (isNegotiating) return;
-      isNegotiating = true;
-      try {
-        // Bersihkan sinyal lama dari saya ke lawan sebelum mengirim offer baru
-        await remove(ref(db, `rooms/${currentRoom}/signals/${targetPeerId}/${myId}`));
-        const conn = createPeerConnection(targetPeerId);
-        const offer = await conn.createOffer({ offerToReceiveAudio: true });
-        await conn.setLocalDescription(offer);
-        await set(ref(db, `rooms/${currentRoom}/signals/${targetPeerId}/${myId}/offer`), {
-          type: offer.type,
-          sdp: offer.sdp
-        });
-        addLog("Mengirim undangan audio ke perangkat lawan...");
-      } catch (err) {
-        addLog("Gagal membuat panggilan: " + err.message);
-      } finally {
-        isNegotiating = false;
-      }
-    }
-
-    async function processIncomingSignals(allSenders) {
-      if (!allSenders || !currentRoom) return;
-
-      for (const [fromId, data] of Object.entries(allSenders)) {
-        if (!data || fromId === myId) continue;
-        peerId = fromId;
-
-        // 1. Terima Offer (jika kita berperan sebagai penerima panggilan)
-        if (data.offer && data.offer.sdp && data.offer.sdp !== appliedOfferSdp) {
-          appliedOfferSdp = data.offer.sdp;
-          try {
-            const conn = createPeerConnection(fromId);
-            appliedOfferSdp = data.offer.sdp; // Set ulang setelah reset di createPeerConnection
-            await conn.setRemoteDescription(new RTCSessionDescription(data.offer));
-            await flushPendingCandidates();
-
-            const answer = await conn.createAnswer();
-            await conn.setLocalDescription(answer);
-            await set(ref(db, `rooms/${currentRoom}/signals/${fromId}/${myId}/answer`), {
-              type: answer.type,
-              sdp: answer.sdp
-            });
-            addLog("Menerima & menjawab jalur audio dari lawan.");
-          } catch (err) {
-            addLog("Gagal menjawab panggilan: " + err.message);
-          }
-        }
-
-        // 2. Terima Answer (jika kita berperan sebagai pemanggil)
-        if (data.answer && data.answer.sdp && data.answer.sdp !== appliedAnswerSdp && pc) {
-          if (pc.signalingState === "have-local-offer") {
-            appliedAnswerSdp = data.answer.sdp;
-            try {
-              await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
-              await flushPendingCandidates();
-              addLog("Jawaban audio diterima dari perangkat lawan.");
-            } catch (err) {
-              addLog("Gagal memasang answer: " + err.message);
-            }
-          }
-        }
-
-        // 3. Terima ICE Candidates
-        if (data.candidates && pc) {
-          for (const [candKey, candVal] of Object.entries(data.candidates)) {
-            const uniqueKey = `${fromId}_${candKey}`;
-            if (processedCandidates.has(uniqueKey)) continue;
-            processedCandidates.add(uniqueKey);
-
-            if (pc.remoteDescription && pc.remoteDescription.type) {
-              pc.addIceCandidate(new RTCIceCandidate(candVal)).catch(() => {});
-            } else {
-              pendingCandidates.push(candVal);
-            }
-          }
-        }
-      }
-    }
-
-    async function joinRoom() {
-      const room = roomInput.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
-      if (!room) {
-        addLog("Isi kode channel terlebih dahulu.");
-        return;
+    async function handleSignalPacket(fromId, data) {
+      if (!data || fromId === myId || !currentRoomKey) return;
+      if (data.fromName) {
+        knownPeerNames.set(fromId, data.fromName);
       }
 
-      ensureAudioContext();
-      playTone(980, 0.08);
-
-      try {
-        await initMic();
-      } catch (err) {
-        addLog("Izin mikrofon ditolak/gagal: " + err.message);
-        alert("Izinkan akses mikrofon di browser agar fitur bicara HT bisa berjalan.");
-        return;
+      const polite = myId.localeCompare(fromId) > 0;
+      let session = peers.get(fromId);
+      if (!session) {
+        session = createPeerSession(fromId, false);
       }
+      const pc = session.pc;
 
-      leaveRoom(false);
-      currentRoom = room;
-      roomInput.value = room;
-      roomInput.disabled = true;
-      joinBtn.disabled = true;
-      leaveBtn.disabled = false;
-      pttBtn.disabled = false;
-      bellBtn.disabled = false;
-      reconnectBtn.disabled = false;
-
-      setStatus(`Channel: ${room}`, "ok");
-      addLog(`Bergabung ke channel ${room} (ID: ${myId})...`);
-
-      // Bersihkan sisa sinyal lama milik ID ini
-      await remove(ref(db, `rooms/${currentRoom}/signals/${myId}`)).catch(() => {});
-
-      const myPresenceRef = ref(db, `rooms/${currentRoom}/peers/${myId}`);
-      await set(myPresenceRef, { online: true, joinedAt: Date.now() });
-      onDisconnect(myPresenceRef).remove();
-
-      const mySignalsRef = ref(db, `rooms/${currentRoom}/signals/${myId}`);
-      onDisconnect(mySignalsRef).remove();
-
-      // Pantau sinyal masuk ke inbox saya
-      unsubInbox = onValue(mySignalsRef, async (snap) => {
-        if (snap.exists()) {
-          await processIncomingSignals(snap.val());
-        }
-      });
-
-      // Pantau perangkat lain di channel
-      const peersRef = ref(db, `rooms/${currentRoom}/peers`);
-      unsubPeers = onValue(peersRef, async (snapshot) => {
-        const val = snapshot.val() || {};
-        const others = Object.keys(val).filter((id) => id !== myId);
-
-        if (others.length === 0) {
-          peerId = null;
-          closePeerConnection();
-          setPeerBadge("Menunggu perangkat lain di channel...", "warn");
+      if (data.offer) {
+        const offerCollision = session.makingOffer || pc.signalingState !== "stable";
+        session.ignoreOffer = !polite && offerCollision;
+        if (session.ignoreOffer) {
           return;
         }
 
-        const otherId = others[0];
-        const isNewPeer = peerId !== otherId;
-        peerId = otherId;
+        await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+        session.hasRemoteDescription = true;
+        await flushPendingCandidates(session);
 
-        if (!pc || isNewPeer || pc.iceConnectionState === "closed" || pc.iceConnectionState === "failed") {
-          setPeerBadge("Perangkat lain terdeteksi, menyambungkan...", "warn");
-          // ID yang lebih kecil secara alfabetis memulai panggilan agar tidak tabrakan
-          if (myId < otherId) {
-            setTimeout(() => {
-              if (currentRoom && peerId === otherId) {
-                startCallToPeer(otherId);
-              }
-            }, 600);
+        if (!session.hasLocalTrack && processedStream) {
+          const audioTrack = processedStream.getAudioTracks()[0];
+          const sender = pc.getSenders().find((s) => !s.track || s.track.kind === "audio");
+          if (sender && audioTrack && typeof sender.replaceTrack === "function") {
+            await sender.replaceTrack(audioTrack);
+          } else {
+            processedStream.getTracks().forEach((track) => pc.addTrack(track, processedStream));
           }
+          session.hasLocalTrack = true;
         }
-      });
 
-      // Pantau bel panggilan
-      const bellRef = ref(db, `rooms/${currentRoom}/bell`);
-      lastBellSeen = Date.now();
-      unsubBell = onValue(bellRef, (snap) => {
-        const b = snap.val();
-        if (!b) return;
-        if (b.from !== myId && b.ts && b.ts > lastBellSeen) {
-          lastBellSeen = b.ts;
-          playChime();
-          if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-          addLog("Panggilan bel masuk dari perangkat lain!");
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        await set(ref(db, `rooms/${currentRoomKey}/signals/${fromId}/${myId}/answer`), {
+          type: pc.localDescription.type,
+          sdp: pc.localDescription.sdp,
+          fromName: myDisplayName,
+          ts: Date.now()
+        });
+        await remove(ref(db, `rooms/${currentRoomKey}/signals/${myId}/${fromId}/offer`));
+      }
+
+      if (data.answer && pc.signalingState === "have-local-offer") {
+        await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+        session.hasRemoteDescription = true;
+        await flushPendingCandidates(session);
+        await remove(ref(db, `rooms/${currentRoomKey}/signals/${myId}/${fromId}/answer`));
+      }
+
+      if (data.candidates) {
+        for (const [key, cand] of Object.entries(data.candidates)) {
+          if (session.hasRemoteDescription) {
+            try {
+              await pc.addIceCandidate(new RTCIceCandidate(cand));
+            } catch (e) {}
+          } else {
+            session.pendingCandidates.push(cand);
+          }
+          await remove(ref(db, `rooms/${currentRoomKey}/signals/${myId}/${fromId}/candidates/${key}`));
         }
-      });
+      }
     }
 
-    function leaveRoom(resetUI = true) {
-      stopTalking(false);
+    function cleanupPeer(peerId) {
+      const session = peers.get(peerId);
+      if (!session) return;
+      try { if (session.remoteSource) session.remoteSource.disconnect(); } catch (e) {}
+      try { if (session.remoteGain) session.remoteGain.disconnect(); } catch (e) {}
+      try { session.pc.close(); } catch (e) {}
+      if (session.audioEl) {
+        session.audioEl.srcObject = null;
+        session.audioEl.remove();
+      }
+      peers.delete(peerId);
+      renderPeersList();
+    }
+
+    async function restartPeerConnection(peerId) {
+      cleanupPeer(peerId);
+      if (currentRoomKey) {
+        try {
+          await remove(ref(db, `rooms/${currentRoomKey}/signals/${myId}/${peerId}`));
+          await remove(ref(db, `rooms/${currentRoomKey}/signals/${peerId}/${myId}`));
+        } catch (e) {}
+        const shouldInitiate = myId.localeCompare(peerId) < 0;
+        createPeerSession(peerId, shouldInitiate);
+      }
+    }
+
+    async function reconnectAllPeers() {
+      if (!currentRoomKey || isReconnectingPeers) return;
+      isReconnectingPeers = true;
+      try {
+        if (audioCtx && audioCtx.state === "suspended") {
+          await audioCtx.resume().catch(() => {});
+        }
+        try {
+          const myPresenceRef = ref(db, `rooms/${currentRoomKey}/peers/${myId}`);
+          await set(myPresenceRef, {
+            name: myDisplayName,
+            joinedAt: Date.now(),
+            lastSeen: Date.now()
+          });
+          onDisconnect(myPresenceRef).remove();
+          onDisconnect(ref(db, `rooms/${currentRoomKey}/signals/${myId}`)).remove();
+        } catch (e) {}
+
+        const ids = Array.from(peers.keys());
+        for (const id of ids) {
+          await restartPeerConnection(id);
+        }
+      } finally {
+        isReconnectingPeers = false;
+      }
+    }
+
+    async function joinChannel() {
+      const rawRoom = roomInput.value.trim();
+      const roomKey = sanitizeRoomKey(rawRoom);
+      if (!roomKey) {
+        addLog("Masukkan kode channel terlebih dahulu.");
+        return;
+      }
+
+      const rawName = nameInput.value.trim();
+      myDisplayName = rawName || myId.replace("dev_", "HP-");
+      currentRoomDisplay = rawRoom.toUpperCase();
+
+      try {
+        localStorage.setItem("ht_saved_name", nameInput.value.trim());
+        localStorage.setItem("ht_saved_room", rawRoom);
+        localStorage.setItem("ht_saved_pin", pinInput.value.trim());
+      } catch (e) {}
+
+      await leaveChannel(true);
+      currentRoomKey = roomKey;
+      currentRoomDisplay = rawRoom.toUpperCase();
+      knownPeerNames.set(myId, myDisplayName);
+      try {
+        await remove(ref(db, `rooms/${currentRoomKey}/signals/${myId}`));
+      } catch (e) {}
+
+      setStatus("Menghubungkan...", "warn");
+      joinBtn.disabled = true;
+      leaveBtn.disabled = false;
+      bellBtn.disabled = false;
+      reconnectBtn.disabled = false;
+      nameInput.disabled = true;
+      pinInput.disabled = true;
+      roomInput.disabled = true;
+
+      try {
+        await ensureMicAndPipeline();
+      } catch (err) {
+        addLog("Akses mic belum diizinkan — mode dengar tetap aktif.");
+      }
+
+      notifyAndroidService(true, currentRoomDisplay);
+
+      const myPresenceRef = ref(db, `rooms/${currentRoomKey}/peers/${myId}`);
+      await set(myPresenceRef, {
+        name: myDisplayName,
+        joinedAt: Date.now(),
+        lastSeen: Date.now()
+      });
+      onDisconnect(myPresenceRef).remove();
+      onDisconnect(ref(db, `rooms/${currentRoomKey}/signals/${myId}`)).remove();
+
+      const floorRef = ref(db, `rooms/${currentRoomKey}/floor`);
+      unsubFloor = onValue(floorRef, (snap) => {
+        const val = snap.val();
+        if (val && val.id && (Date.now() - (val.ts || 0) < 12000)) {
+          activeSpeaker = val;
+        } else {
+          activeSpeaker = null;
+        }
+        updateFloorAndPttUI();
+        renderPeersList();
+      });
+
+      const peersRef = ref(db, `rooms/${currentRoomKey}/peers`);
+      unsubPeers = onValue(peersRef, (snap) => {
+        const data = snap.val() || {};
+        const activeIds = new Set(Object.keys(data));
+
+        for (const [id, info] of Object.entries(data)) {
+          if (info && info.name) {
+            knownPeerNames.set(id, info.name);
+          }
+          if (id !== myId && !peers.has(id)) {
+            const shouldInitiate = myId.localeCompare(id) < 0;
+            createPeerSession(id, shouldInitiate);
+          }
+        }
+
+        for (const existingId of Array.from(peers.keys())) {
+          if (!activeIds.has(existingId)) {
+            cleanupPeer(existingId);
+          }
+        }
+
+        renderPeersList();
+      });
+
+      const inboxRef = ref(db, `rooms/${currentRoomKey}/signals/${myId}`);
+      unsubInbox = onValue(inboxRef, async (snap) => {
+        const senders = snap.val() || {};
+        for (const [fromId, payload] of Object.entries(senders)) {
+          await handleSignalPacket(fromId, payload);
+        }
+      });
+
+      const bellRef = ref(db, `rooms/${currentRoomKey}/bell`);
+      lastBellSeen = Date.now();
+      unsubBell = onValue(bellRef, (snap) => {
+        const bell = snap.val();
+        if (!bell || !bell.ts) return;
+        if (bell.ts > lastBellSeen && bell.fromId !== myId) {
+          lastBellSeen = bell.ts;
+          const senderName = bell.fromName || getPeerLabel(bell.fromId);
+          addLog(`BEL PANGGILAN dari ${senderName}!`);
+          speakerBanner.textContent = `BEL PANGGILAN DARI ${senderName.toUpperCase()}!`;
+          speakerBanner.className = "speaker-banner active";
+          playCallBell();
+          setTimeout(() => updateFloorAndPttUI(), 1600);
+        }
+      });
+
+      watchdogTimer = setInterval(async () => {
+        if (!currentRoomKey) return;
+        try {
+          const myPresenceRef = ref(db, `rooms/${currentRoomKey}/peers/${myId}`);
+          await set(myPresenceRef, {
+            name: myDisplayName,
+            lastSeen: Date.now()
+          });
+          onDisconnect(myPresenceRef).remove();
+        } catch (e) {}
+
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+
+        const floorSnap = activeSpeaker;
+        if (floorSnap && floorSnap.id && floorSnap.id !== myId && (Date.now() - (floorSnap.ts || 0) > 10000)) {
+          activeSpeaker = null;
+          updateFloorAndPttUI();
+        }
+
+        const now = Date.now();
+        for (const [peerId, session] of peers.entries()) {
+          const st = session.pc ? session.pc.connectionState : "new";
+          const ics = session.pc ? session.pc.iceConnectionState : "new";
+          const connected = isPeerConnected(session);
+          if (st === "failed" || st === "closed" || ics === "failed") {
+            restartPeerConnection(peerId);
+          } else if ((st === "disconnected" || ics === "disconnected") && session.disconnectedSince && (now - session.disconnectedSince > 4000)) {
+            restartPeerConnection(peerId);
+          } else if (!connected && session.createdAt && (now - session.createdAt > 18000)) {
+            addLog(`Menyambungkan ulang ICE ke ${getPeerLabel(peerId)} (${st}/${ics})...`);
+            restartPeerConnection(peerId);
+          } else if (session.audioEl && session.audioEl.srcObject && session.audioEl.paused) {
+            session.audioEl.play().catch(() => {});
+          }
+        }
+      }, 4000);
+
+      setStatus(`Channel: ${currentRoomDisplay}`, "ok");
+      addLog(`Masuk ke channel ${currentRoomDisplay} sebagai ${myDisplayName}.`);
+      updateFloorAndPttUI();
+      renderPeersList();
+    }
+
+    async function leaveChannel(silent = false) {
+      if (isTalking) {
+        await stopTalking(true);
+      }
+
+      if (watchdogTimer) {
+        clearInterval(watchdogTimer);
+        watchdogTimer = null;
+      }
+      if (floorHeartbeatTimer) {
+        clearInterval(floorHeartbeatTimer);
+        floorHeartbeatTimer = null;
+      }
+
       if (unsubPeers) { unsubPeers(); unsubPeers = null; }
       if (unsubInbox) { unsubInbox(); unsubInbox = null; }
       if (unsubBell) { unsubBell(); unsubBell = null; }
+      if (unsubFloor) { unsubFloor(); unsubFloor = null; }
 
-      if (currentRoom) {
-        remove(ref(db, `rooms/${currentRoom}/peers/${myId}`)).catch(() => {});
-        remove(ref(db, `rooms/${currentRoom}/signals/${myId}`)).catch(() => {});
+      const roomToLeave = currentRoomKey;
+      currentRoomKey = null;
+      currentRoomDisplay = null;
+      activeSpeaker = null;
+
+      for (const peerId of Array.from(peers.keys())) {
+        cleanupPeer(peerId);
       }
 
-      closePeerConnection();
-      currentRoom = null;
-      peerId = null;
+      if (roomToLeave) {
+        try {
+          await remove(ref(db, `rooms/${roomToLeave}/peers/${myId}`));
+          await remove(ref(db, `rooms/${roomToLeave}/signals/${myId}`));
+        } catch (e) {}
+      }
 
-      if (resetUI) {
-        roomInput.disabled = false;
-        joinBtn.disabled = false;
-        leaveBtn.disabled = true;
-        pttBtn.disabled = true;
-        bellBtn.disabled = true;
-        reconnectBtn.disabled = true;
+      notifyAndroidService(false);
+
+      joinBtn.disabled = false;
+      leaveBtn.disabled = true;
+      bellBtn.disabled = true;
+      reconnectBtn.disabled = true;
+      nameInput.disabled = false;
+      pinInput.disabled = false;
+      roomInput.disabled = false;
+
+      if (!silent) {
         setStatus("Belum Terhubung", "");
-        setPeerBadge("Menunggu perangkat lain di channel...", "warn");
         addLog("Keluar dari channel.");
       }
+      updateFloorAndPttUI();
+      renderPeersList();
     }
 
-    function startTalking(e) {
-      if (e) e.preventDefault();
-      if (isTalking || pttBtn.disabled) return;
-      ensureAudioContext();
-      if (remoteAudio.srcObject) {
-        remoteAudio.play().catch(() => {});
-      }
-      isTalking = true;
-      pttBtn.classList.add("talking");
-      pttBtn.querySelector("span").textContent = "SEDANG";
-      pttBtn.querySelectorAll("span")[1].textContent = "BICARA...";
-      setMicEnabled(true);
-      playTone(1150, 0.06, "sine", 0.1);
-      addLog("Mikrofon aktif (bicara)...");
-    }
-
-    function stopTalking(withBeep = true) {
-      if (!isTalking) return;
-      isTalking = false;
-      pttBtn.classList.remove("talking");
-      pttBtn.querySelector("span").textContent = "TAHAN";
-      pttBtn.querySelectorAll("span")[1].textContent = "UNTUK BICARA";
-      setMicEnabled(false);
-      if (withBeep) {
-        playRogerBeep();
-        addLog("Mikrofon dimatikan (roger).");
-      }
-    }
-
-    async function sendBell() {
-      if (!currentRoom) return;
-      ensureAudioContext();
-      playChime();
-      await set(ref(db, `rooms/${currentRoom}/bell`), {
-        from: myId,
-        ts: Date.now()
-      });
-      addLog("Mengirim nada panggil / bel...");
-    }
-
-    joinBtn.addEventListener("click", joinRoom);
-    leaveBtn.addEventListener("click", () => leaveRoom(true));
-    wakeBtn.addEventListener("click", toggleWakeLock);
-
-    testAudioBtn.addEventListener("click", () => {
-      ensureAudioContext();
-      playChime();
-      if (remoteAudio.srcObject) {
-        remoteAudio.play().catch(() => {});
-      }
-      addLog("Tes suara & bel berhasil.");
-    });
-
-    bellBtn.addEventListener("click", sendBell);
-
-    reconnectBtn.addEventListener("click", () => {
-      if (!currentRoom || !peerId) {
-        addLog("Belum ada perangkat lawan untuk disambungkan.");
+    async function startTalking() {
+      if (!currentRoomKey || standbyOnlyMode || isTalking || isAcquiringFloor) return;
+      if (activeSpeaker && activeSpeaker.id && activeSpeaker.id !== myId && (Date.now() - (activeSpeaker.ts || 0) < 10000)) {
+        addLog(`Channel sedang dipakai oleh ${activeSpeaker.name || getPeerLabel(activeSpeaker.id)}.`);
+        setFloatingState("receiving");
         return;
       }
-      addLog("Mencoba menyambungkan ulang jalur audio...");
-      startCallToPeer(peerId);
+
+      isAcquiringFloor = true;
+      try {
+        await attachLocalStreamToAllPeers();
+
+        const floorRef = ref(db, `rooms/${currentRoomKey}/floor`);
+        const txResult = await runTransaction(floorRef, (current) => {
+          const now = Date.now();
+          if (!current || !current.id || current.id === myId || (now - (current.ts || 0) > 10000)) {
+            return {
+              id: myId,
+              name: myDisplayName,
+              ts: now
+            };
+          }
+          return;
+        });
+
+        if (!txResult.committed) {
+          isTalking = false;
+          setFloatingState("idle");
+          addLog("Gagal mengambil jalur bicara, channel sedang sibuk.");
+          return;
+        }
+
+        isTalking = true;
+        activeSpeaker = { id: myId, name: myDisplayName, ts: Date.now() };
+        applyFilterMix();
+        if (transmitGainNode && audioCtx) {
+          transmitGainNode.gain.setTargetAtTime(1.0, audioCtx.currentTime, 0.015);
+        }
+
+        if (floorHeartbeatTimer) {
+          clearInterval(floorHeartbeatTimer);
+        }
+        floorHeartbeatTimer = setInterval(async () => {
+          if (!currentRoomKey || !isTalking) return;
+          try {
+            await set(ref(db, `rooms/${currentRoomKey}/floor`), {
+              id: myId,
+              name: myDisplayName,
+              ts: Date.now()
+            });
+          } catch (e) {}
+        }, 2500);
+
+        if (pttSafetyTimer) {
+          clearTimeout(pttSafetyTimer);
+        }
+        pttSafetyTimer = setTimeout(() => {
+          if (isTalking) {
+            stopTalking(false);
+          }
+        }, 25000);
+
+        updateFloorAndPttUI();
+        renderPeersList();
+      } catch (err) {
+        isTalking = false;
+        setFloatingState("idle");
+        addLog("Tidak bisa mengakses mikrofon untuk bicara.");
+      } finally {
+        isAcquiringFloor = false;
+      }
+    }
+
+    async function stopTalking(skipRoger = false) {
+      if (pttSafetyTimer) {
+        clearTimeout(pttSafetyTimer);
+        pttSafetyTimer = null;
+      }
+      if (floorHeartbeatTimer) {
+        clearInterval(floorHeartbeatTimer);
+        floorHeartbeatTimer = null;
+      }
+
+      const wasTalking = isTalking || isAcquiringFloor;
+      isTalking = false;
+      isAcquiringFloor = false;
+
+      if (transmitGainNode && audioCtx) {
+        transmitGainNode.gain.setTargetAtTime(0.0, audioCtx.currentTime, 0.01);
+      }
+      applyFilterMix();
+      setFloatingState("idle");
+
+      if (currentRoomKey) {
+        try {
+          const floorRef = ref(db, `rooms/${currentRoomKey}/floor`);
+          await runTransaction(floorRef, (current) => {
+            if (current && current.id === myId) {
+              return null;
+            }
+            return current;
+          });
+        } catch (e) {}
+      }
+
+      if (activeSpeaker && activeSpeaker.id === myId) {
+        activeSpeaker = null;
+      }
+
+      if (wasTalking && !skipRoger && currentRoomKey) {
+        playRogerBeep();
+      }
+
+      updateFloorAndPttUI();
+      renderPeersList();
+    }
+
+    window.startTalking = startTalking;
+    window.stopTalking = () => stopTalking(false);
+
+    async function toggleWakeLock() {
+      try {
+        if (!wakeLock) {
+          if ("wakeLock" in navigator) {
+            wakeLock = await navigator.wakeLock.request("screen");
+            wakeBtn.textContent = "Layar: ON";
+            wakeBtn.classList.add("active");
+            addLog("Kunci layar aktif (layar tidak mati otomatis).");
+            wakeLock.addEventListener("release", () => {
+              wakeLock = null;
+              wakeBtn.textContent = "Layar: OFF";
+              wakeBtn.classList.remove("active");
+            });
+          } else {
+            addLog("Perangkat tidak mendukung Wake Lock otomatis.");
+          }
+        } else {
+          await wakeLock.release();
+          wakeLock = null;
+          wakeBtn.textContent = "Layar: OFF";
+          wakeBtn.classList.remove("active");
+          addLog("Kunci layar dimatikan.");
+        }
+      } catch (e) {
+        addLog("Gagal mengubah status layar.");
+      }
+    }
+
+    joinBtn.addEventListener("click", joinChannel);
+    leaveBtn.addEventListener("click", () => leaveChannel(false));
+    wakeBtn.addEventListener("click", toggleWakeLock);
+
+    htFilterBtn.addEventListener("click", () => {
+      htFilterEnabled = !htFilterEnabled;
+      htFilterBtn.textContent = htFilterEnabled ? "Efek HT: ON" : "Efek HT: OFF";
+      htFilterBtn.classList.toggle("active", htFilterEnabled);
+      applyFilterMix();
+      addLog(htFilterEnabled ? "Efek suara HT diaktifkan." : "Efek suara HT dimatikan (suara asli).");
     });
 
-    pttBtn.addEventListener("pointerdown", startTalking);
-    window.addEventListener("pointerup", () => stopTalking(true));
-    window.addEventListener("pointercancel", () => stopTalking(true));
-    pttBtn.addEventListener("contextmenu", (e) => e.preventDefault());
-
-    window.addEventListener("beforeunload", () => {
-      leaveRoom(false);
+    standbyBtn.addEventListener("click", async () => {
+      standbyOnlyMode = !standbyOnlyMode;
+      standbyBtn.textContent = standbyOnlyMode ? "Siaga: ON" : "Siaga: OFF";
+      standbyBtn.classList.toggle("warn-active", standbyOnlyMode);
+      if (standbyOnlyMode && isTalking) {
+        await stopTalking(true);
+      }
+      addLog(standbyOnlyMode ? "Mode Siaga aktif (hanya mendengar)." : "Mode Siaga dimatikan.");
+      updateFloorAndPttUI();
     });
+
+    testAudioBtn.addEventListener("click", () => {
+      playCallBell();
+      addLog("Memainkan tes bunyi bel.");
+    });
+
+    if (reloadAppBtn) {
+      reloadAppBtn.addEventListener("click", async () => {
+        reloadAppBtn.disabled = true;
+        reloadAppBtn.textContent = "Memuat...";
+        addLog("Memeriksa dan memuat ulang versi terbaru...");
+        try {
+          if (currentRoomKey) {
+            await leaveChannel(true);
+          }
+          if ("caches" in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((k) => caches.delete(k)));
+          }
+        } catch (e) {}
+        const baseUrl = location.href.split("?")[0];
+        location.replace(`${baseUrl}?v=${Date.now()}`);
+      });
+    }
+
+    volSlider.addEventListener("input", () => {
+      speakerVolume = Number(volSlider.value) / 100;
+      if (speakerVolume > 0 && speakerMuted) {
+        speakerMuted = false;
+      }
+      applyOutputVolumeToPeers();
+    });
+
+    muteSpkBtn.addEventListener("click", () => {
+      speakerMuted = !speakerMuted;
+      applyOutputVolumeToPeers();
+      addLog(speakerMuted ? "Speaker di-mute." : "Speaker aktif kembali.");
+    });
+
+    reconnectBtn.addEventListener("click", () => {
+      addLog("Menyambungkan ulang semua jalur audio...");
+      reconnectAllPeers();
+    });
+
+    bellBtn.addEventListener("click", async () => {
+      if (!currentRoomKey) return;
+      playCallBell();
+      try {
+        await set(ref(db, `rooms/${currentRoomKey}/bell`), {
+          fromId: myId,
+          fromName: myDisplayName,
+          ts: Date.now()
+        });
+        addLog("Mengirim sinyal bel panggilan ke channel.");
+      } catch (e) {
+        addLog("Gagal mengirim bel panggilan.");
+      }
+    });
+
+    pttBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      ensureAudioContext().catch(() => {});
+      for (const session of peers.values()) {
+        if (session.audioEl && session.audioEl.srcObject && session.audioEl.paused) {
+          session.audioEl.play().catch(() => {});
+        }
+      }
+      if (!currentRoomKey || standbyOnlyMode) return;
+      if (isTalking || isAcquiringFloor) {
+        stopTalking(false);
+      } else {
+        startTalking();
+      }
+    });
+
+    window.addEventListener("online", () => {
+      if (currentRoomKey) {
+        addLog("Jaringan pulih, menyambungkan ulang channel otomatis...");
+        reconnectAllPeers();
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && currentRoomKey) {
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        for (const session of peers.values()) {
+          if (session.audioEl && session.audioEl.srcObject) {
+            session.audioEl.play().catch(() => {});
+          }
+        }
+        updateFloorAndPttUI();
+      }
+    });
+
+    updateFloorAndPttUI();
   </script>
 </body>
 </html>
